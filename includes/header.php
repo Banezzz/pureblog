@@ -160,7 +160,7 @@ if ($featureImageRaw !== '') {
     <?php if ($themePreview !== null): ?>
         <aside class="theme-preview-banner" style="position: sticky; top: 0; z-index: 9999; background: var(--bg-color); color: var(--text-color); border-bottom: 2px solid var(--border-color); padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.85rem; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
             <span><?= e(t('admin.settings.theme.previewing')) ?>: <strong><?= e($themePreview['name'] ?? 'Theme') ?></strong> (<?= e(t('admin.settings.theme.preview_admin_only')) ?>)</span>
-            <form method="post" action="<?= e(base_path()) ?>/admin/settings-theme.php" style="margin: 0; display: inline;">
+            <form method="post" action="<?= e(admin_url('settings-theme.php')) ?>" style="margin: 0; display: inline;">
                 <input type="hidden" name="apply_theme_id" value="<?= e($themePreview['id'] ?? '') ?>">
                 <?= csrf_field() ?>
                 <button type="submit" class="save" style="cursor: pointer; background: var(--bg-color); color: var(--green, #2e7d32); border: 2px solid var(--green, #2e7d32); text-transform: uppercase; font-weight: bold; padding: 0.35rem 0.65rem; font-size: 0.75rem; font-family: inherit; line-height: 1.15; border-radius: 0;">

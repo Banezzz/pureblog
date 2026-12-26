@@ -1,6 +1,7 @@
 <?php
 $hasPageH1 = !empty($post)
     || !empty($isTag)
+    || !empty($isArchive)
     || !empty($is404)
     || (!empty($page['content']) && content_has_h1($page['content']));
 $siteTitleTag = $hasPageH1 ? 'p' : 'h1';

@@ -40,6 +40,15 @@ function admin_login_url(): string
         : base_path() . '/admin/index.php';
 }
 
+// Links from public pages use the custom path, because a session restored from the
+// remember-me cookie has not been through it yet and /admin/ would answer 404.
+function admin_url(string $file): string
+{
+    $custom = custom_admin_path();
+
+    return base_path() . '/' . ($custom !== '' ? $custom : 'admin') . '/' . $file;
+}
+
 /**
  * Block direct /admin/ access when a custom admin path is configured.
  *
@@ -129,6 +138,19 @@ function is_newer_release(string $latest, string $current): bool
     }
 
     return version_compare($latestCore, $currentCore, '>');
+}
+
+// Non-ASCII file names (Chinese, for example) sanitise to nothing. A content hash keeps
+// them visible and stops different images from colliding on one fallback name.
+function image_base_name(string $sanitized, string $sourcePath): string
+{
+    if ($sanitized !== '') {
+        return $sanitized;
+    }
+
+    $hash = @hash_file('sha256', $sourcePath);
+
+    return 'image-' . substr($hash !== false ? $hash : bin2hex(random_bytes(4)), 0, 8);
 }
 
 function prepare_heading_ids(string $html): array
@@ -334,5 +356,5 @@ function render_jsonld_script(array $config, ?array $post, ?array $page, string 
 
     $data = array_filter($data, static fn($value) => $value !== '' && $value !== null);
 
-    return '<script type="application/ld+json">' . json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+    return '<script type="application/ld+json">' . json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
 }

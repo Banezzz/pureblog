@@ -104,7 +104,7 @@ $isAdminLoggedIn = is_admin_logged_in();
                     </section>
                 <?php endif; ?>
                 <?php if ($isAdminLoggedIn): ?>
-                <a class="admin-edit-link" href="<?= e(base_path() . '/admin/edit-page.php?slug=' . urlencode((string) ($page['slug'] ?? ''))) ?>">
+                <a class="admin-edit-link" href="<?= e(admin_url('edit-page.php?slug=') . urlencode((string) ($page['slug'] ?? ''))) ?>">
                     <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
                     <span><?= e(t('frontend.edit_page')) ?></span>
                 </a>

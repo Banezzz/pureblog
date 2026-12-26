@@ -442,10 +442,7 @@ if ($resource === 'images' && $targetSlug === null) {
     $uploadedFilename = trim($uploadedFilename, '-');
 
     $baseName = str_replace('.', '-', pathinfo($uploadedFilename, PATHINFO_FILENAME));
-    $filename = $baseName . '.' . $allowedTypes[$mimeType];
-    if ($baseName === '') {
-        api_json_response(422, ['error' => 'Invalid image filename.']);
-    }
+    $filename = image_base_name($baseName, (string) $file['tmp_name']) . '.' . $allowedTypes[$mimeType];
 
     $destination = $uploadDir . '/' . $filename;
     if (is_file($destination)) {

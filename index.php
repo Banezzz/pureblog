@@ -194,6 +194,10 @@ if ($isArchive && $archiveYear !== '') {
 } else {
     $allPosts = get_all_posts(false);
 }
+// Unknown years answer 404, so they are never written to the page cache.
+if ($isArchive && $archiveYear !== '' && !$allPosts) {
+    http_response_code(404);
+}
 $pagination = paginate_posts($allPosts, $perPage, $currentPage);
 $posts = $pagination['posts'];
 $totalPages = $pagination['totalPages'];
@@ -213,7 +217,7 @@ $postListLayout = $config['theme']['post_list_layout'] ?? 'excerpt';
 
 ?>
 <?php if ($__p = find_include('header')) require $__p; ?>
-<?php render_masthead_layout($config, ['post' => $post ?? null, 'page' => $page ?? null, 'isTag' => $isTag ?? false]); ?>
+<?php render_masthead_layout($config, ['post' => $post ?? null, 'page' => $page ?? null, 'isTag' => $isTag ?? false, 'isArchive' => $isArchive]); ?>
     <main>
         <?php if ($isArchive): ?>
             <h1><?= e($archiveYear !== '' ? t('frontend.archive_year', ['year' => $archiveYear]) : t('frontend.archive_heading')) ?></h1>

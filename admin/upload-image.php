@@ -123,10 +123,7 @@ if (empty($errors)) {
         $expectedExt = $allowedTypes[$mimeType];
         $baseName = pathinfo($uploadedFilename, PATHINFO_FILENAME);
         $baseName = str_replace('.', '-', $baseName);
-        // Non-ASCII names sanitise to nothing, which would create a hidden dot file.
-        if ($baseName === '') {
-            $baseName = 'image';
-        }
+        $baseName = image_base_name($baseName, $file['tmp_name']);
         $filename = $baseName . '.' . $expectedExt;
 
         if (is_file($uploadDir . '/' . $filename)) {
