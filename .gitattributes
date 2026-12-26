@@ -1,0 +1,3 @@
+# Release tooling must not be copied into live sites by the updater.
+/.github export-ignore
+/.gitattributes export-ignore
