@@ -62,7 +62,14 @@ Saving a post or page now normalises its slug. A slug containing other punctuati
 
 ## Releasing
 
-Sites update from this repository's GitHub releases. Tag releases as `v<upstream version>-custom`; the suffix is ignored when versions are compared.
+Sites update from this repository's GitHub releases. Set `VERSION` on `main`, then push an annotated tag named `v<version>-custom`; the suffix is ignored when versions are compared. The tag message becomes the release notes:
+
+```bash
+git tag -a v3.9.8-custom --cleanup=verbatim -F notes.md origin/main
+git push origin v3.9.8-custom
+```
+
+`--cleanup=verbatim` keeps Markdown headings, which git would otherwise strip as comments. A version such as `v3.10.0-beta.1-custom` is published as a pre-release for the beta channel.
 
 ## Upgrading from v2.x to v3.x
 
