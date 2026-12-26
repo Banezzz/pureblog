@@ -9,6 +9,9 @@ if (is_installed()) {
     exit;
 }
 
+// The CSRF token is printed after the page head, too late to send the session cookie.
+start_admin_session();
+
 if (is_file(PUREBLOG_DATA_PATH . '/.installed') || glob(PUREBLOG_POSTS_PATH . '/*.md')) {
     http_response_code(403);
     exit('Pure Blog is already installed. Restore config/config.php instead of running setup again.');
