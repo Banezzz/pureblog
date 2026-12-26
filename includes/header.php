@@ -18,23 +18,19 @@ if ($featureImageRaw !== '') {
     $ogImage = $featureImageRaw[0] === '/'
         ? get_base_url() . $featureImageRaw
         : $featureImageRaw;
-    $isSquareOgImage = false;
 } else {
     $customOgImage = trim((string) ($config['assets']['og_image'] ?? ''));
     if ($customOgImage !== '' && $customOgImage !== '/assets/images/og-image.png') {
         $ogImage = $customOgImage[0] === '/' ? get_base_url() . $customOgImage : $customOgImage;
-        $isSquareOgImage = $ogImagePreferred === 'square';
     } elseif ($ogImagePreferred === 'banner') {
         $ogImage = get_dynamic_og_image_url($post ?? null, $page ?? null);
-        $isSquareOgImage = false;
     } else {
         $ogImage = $customOgImage !== '' ? ($customOgImage[0] === '/' ? get_base_url() . $customOgImage : $customOgImage) : '';
-        $isSquareOgImage = $ogImagePreferred === 'square';
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?= e($config['language'] ?? 'en') ?>" data-theme="<?= e($mode) ?>">
+<html lang="<?= e(str_replace('_', '-', (string) ($config['language'] ?? 'en'))) ?>" data-theme="<?= e($mode) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -63,7 +59,11 @@ if ($featureImageRaw !== '') {
         <?php $faviconHref = $config['assets']['favicon']; ?>
         <?php if ($faviconHref[0] === '/') { $faviconHref = get_base_url() . $faviconHref; } ?>
         <link rel="icon" href="<?= e($faviconHref) ?>">
-        <link rel="apple-touch-icon" href="<?= e($faviconHref) ?>">
+    <?php endif; ?>
+    <?php if (!empty($config['assets']['apple_touch_icon'])): ?>
+        <?php $appleTouchHref = $config['assets']['apple_touch_icon']; ?>
+        <?php if ($appleTouchHref[0] === '/') { $appleTouchHref = get_base_url() . $appleTouchHref; } ?>
+        <link rel="apple-touch-icon" href="<?= e($appleTouchHref) ?>">
     <?php endif; ?>
     <meta property="og:type" content="<?= isset($post) ? 'article' : 'website' ?>">
     <meta property="og:url" content="<?= e($canonicalUrl) ?>">
@@ -74,17 +74,18 @@ if ($featureImageRaw !== '') {
     <?php endif; ?>
     <?php
     $ogLocaleMap = [
-        'de' => 'de_DE',
-        'fr' => 'fr_FR',
-        'es' => 'es_ES',
-        'it' => 'it_IT',
-        'nl' => 'nl_NL',
-        'pt' => 'pt_PT',
-        'ro' => 'ro_RO',
+        'de'    => 'de_DE',
+        'en'    => 'en_US',
+        'es'    => 'es_ES',
+        'fi'    => 'fi_FI',
+        'fr'    => 'fr_FR',
+        'it'    => 'it_IT',
+        'nl'    => 'nl_NL',
+        'pl'    => 'pl_PL',
+        'pt'    => 'pt_PT',
+        'ro'    => 'ro_RO',
         'zh_CN' => 'zh_CN',
         'zh_TW' => 'zh_TW',
-        'pl' => 'pl_PL',
-        'fi' => 'fi_FI',
     ];
     $ogLocale = $ogLocaleMap[$config['language'] ?? 'en'] ?? 'en_US';
     ?>
@@ -100,17 +101,30 @@ if ($featureImageRaw !== '') {
     <?= render_jsonld_script($config, is_array($post ?? null) ? $post : null, is_array($page ?? null) ? $page : null, $canonicalUrl, $ogImage) . "\n" ?>
     <?php if ($ogImage !== ''): ?>
         <meta property="og:image" content="<?= e($ogImage) ?>">
-        <?php if ($isSquareOgImage): ?>
-            <meta property="og:image:width" content="600">
-            <meta property="og:image:height" content="600">
-        <?php else: ?>
-            <meta property="og:image:width" content="1360">
-            <meta property="og:image:height" content="712">
-        <?php endif; ?>
     <?php endif; ?>
     <link rel="alternate" type="application/rss+xml" title="<?= e($config['site_title']) ?> RSS" href="<?= get_base_url() ?>/feed">
+    <?php
+    $themePreview = null;
+    if (function_exists('is_admin_logged_in') && !empty($_GET['theme_preview'])) {
+        start_admin_session();
+        if (is_admin_logged_in()) {
+            $themePreview = get_theme_by_id((string) $_GET['theme_preview']);
+        }
+    }
+    $bgLight = $themePreview['light']['bg'] ?? $config['theme']['background_color'];
+    $textLight = $themePreview['light']['text'] ?? $config['theme']['text_color'];
+    $accentLight = $themePreview['light']['accent'] ?? $config['theme']['accent_color'];
+    $borderLight = $themePreview['light']['border'] ?? $config['theme']['border_color'];
+    $accentBgLight = $themePreview['light']['accent_bg'] ?? $config['theme']['accent_bg_color'];
+
+    $bgDark = $themePreview['dark']['bg'] ?? $config['theme']['background_color_dark'];
+    $textDark = $themePreview['dark']['text'] ?? $config['theme']['text_color_dark'];
+    $accentDark = $themePreview['dark']['accent'] ?? $config['theme']['accent_color_dark'];
+    $borderDark = $themePreview['dark']['border'] ?? $config['theme']['border_color_dark'];
+    $accentBgDark = $themePreview['dark']['accent_bg'] ?? $config['theme']['accent_bg_color_dark'];
+    ?>
     <style>
-        body { background: <?= e($config['theme']['background_color']) ?>; }
+        body { background: <?= e($bgLight) ?>; }
     </style>
     <?php $fontUrl = font_stack_url($config['theme']['font_stack'] ?? 'sans'); ?>
     <?php if ($fontUrl !== null): ?>
@@ -120,16 +134,16 @@ if ($featureImageRaw !== '') {
     <link rel="stylesheet" href="<?= get_base_url() ?>/assets/css/style.css?v=<?= e($frontCssVersion) ?>">
     <style>
         :root {
-            --bg-light: <?= e($config['theme']['background_color']) ?>;
-            --text-light: <?= e($config['theme']['text_color']) ?>;
-            --accent-light: <?= e($config['theme']['accent_color']) ?>;
-            --border-light: <?= e($config['theme']['border_color']) ?>;
-            --accent-bg-light: <?= e($config['theme']['accent_bg_color']) ?>;
-            --bg-dark: <?= e($config['theme']['background_color_dark']) ?>;
-            --text-dark: <?= e($config['theme']['text_color_dark']) ?>;
-            --accent-dark: <?= e($config['theme']['accent_color_dark']) ?>;
-            --border-dark: <?= e($config['theme']['border_color_dark']) ?>;
-            --accent-bg-dark: <?= e($config['theme']['accent_bg_color_dark']) ?>;
+            --bg-light: <?= e($bgLight) ?>;
+            --text-light: <?= e($textLight) ?>;
+            --accent-light: <?= e($accentLight) ?>;
+            --border-light: <?= e($borderLight) ?>;
+            --accent-bg-light: <?= e($accentBgLight) ?>;
+            --bg-dark: <?= e($bgDark) ?>;
+            --text-dark: <?= e($textDark) ?>;
+            --accent-dark: <?= e($accentDark) ?>;
+            --border-dark: <?= e($borderDark) ?>;
+            --accent-bg-dark: <?= e($accentBgDark) ?>;
             --font-stack: <?= $fontStack ?>;
             --mono-font-stack: <?= font_stack_css('mono') ?>;
         }
@@ -143,3 +157,15 @@ if ($featureImageRaw !== '') {
 </head>
 <body>
     <?php readfile(PUREBLOG_BASE_PATH . '/assets/icons/sprite.svg'); ?>
+    <?php if ($themePreview !== null): ?>
+        <aside class="theme-preview-banner" style="position: sticky; top: 0; z-index: 9999; background: var(--bg-color); color: var(--text-color); border-bottom: 2px solid var(--border-color); padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.85rem; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+            <span><?= e(t('admin.settings.theme.previewing')) ?>: <strong><?= e($themePreview['name'] ?? 'Theme') ?></strong> (<?= e(t('admin.settings.theme.preview_admin_only')) ?>)</span>
+            <form method="post" action="<?= e(base_path()) ?>/admin/settings-theme.php" style="margin: 0; display: inline;">
+                <input type="hidden" name="apply_theme_id" value="<?= e($themePreview['id'] ?? '') ?>">
+                <?= csrf_field() ?>
+                <button type="submit" class="save" style="cursor: pointer; background: var(--bg-color); color: var(--green, #2e7d32); border: 2px solid var(--green, #2e7d32); text-transform: uppercase; font-weight: bold; padding: 0.35rem 0.65rem; font-size: 0.75rem; font-family: inherit; line-height: 1.15; border-radius: 0;">
+                    <?= e(t('admin.settings.theme.apply')) ?>
+                </button>
+            </form>
+        </aside>
+    <?php endif; ?>

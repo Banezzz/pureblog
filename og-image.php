@@ -9,6 +9,11 @@ $config = load_config();
 $type = trim((string) ($_GET['type'] ?? ''));
 $slug = trim((string) ($_GET['slug'] ?? ($_GET['amp;slug'] ?? '')));
 
+if (!in_array($type, ['', 'home', 'post', 'page'], true) || mb_strlen($slug) > 200) {
+    http_response_code(404);
+    exit;
+}
+
 $post = null;
 $page = null;
 
@@ -43,7 +48,8 @@ if ($slug !== '') {
             $title = $slug;
         }
     } else {
-        $title = $slug;
+        http_response_code(404);
+        exit;
     }
 } else {
     $siteDesc = trim((string) ($config['site_description'] ?? ''));
@@ -326,7 +332,6 @@ if (function_exists('imagecreatetruecolor')) {
                 if ($favImg !== null && $favImg !== false) {
                     imagealphablending($img, true);
                     imagecopyresampled($img, $favImg, $faviconX, $faviconY, 0, 0, $faviconSize, $faviconSize, imagesx($favImg), imagesy($favImg));
-                    imagedestroy($favImg);
                     $textX = $faviconX + $faviconSize + 24;
                 }
             }
@@ -341,7 +346,6 @@ if (function_exists('imagecreatetruecolor')) {
         header('Content-Type: image/png');
         header('Cache-Control: public, max-age=86400');
         imagepng($img);
-        imagedestroy($img);
         exit;
     }
 }

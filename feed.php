@@ -76,13 +76,14 @@ echo '<?xml version="1.0" encoding="UTF-8"?>';
         <link><?= e($baseUrl) ?></link>
         <atom:link href="<?= e($baseUrl) ?>/feed" rel="self" type="application/rss+xml"/>
         <description><?= e($siteTagline !== '' ? $siteTagline : $siteTitle) ?></description>
-        <language><?= e($config['language'] ?? 'en') ?></language>
+        <language><?= e(str_replace('_', '-', (string) ($config['language'] ?? 'en'))) ?></language>
         <?php foreach ($posts as $post): ?>
             <?php
             $postUrl = $baseUrl . '/' . $post['slug'];
             $pubDate = format_post_date_for_rss((string) ($post['date'] ?? ''), $config);
             $content = render_markdown($post['content'], ['post_title' => (string) ($post['title'] ?? '')]);
             $content = absolutize_feed_html($content, $baseUrl, $postUrl);
+            $content = preg_replace('/[^\x{0009}\x{000a}\x{000d}\x{0020}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $content);
             ?>
             <item>
                 <title><?= e($post['title']) ?></title>

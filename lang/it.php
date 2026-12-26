@@ -93,6 +93,13 @@ return [
             'error_invalid'   => 'Credenziali non valide.',
             'error_lockout'   => 'Troppi tentativi falliti. Riprova tra {minutes} minuto/i.',
             'error_lockout_5' => 'Troppi tentativi falliti. Riprova tra 5 minuti.',
+            'mfa_page_title'  => 'Autenticazione a due fattori - Pure Blog',
+            'mfa_heading'     => 'Autenticazione a due fattori',
+            'mfa_prompt'      => 'Inserisci il codice di verifica a 6 cifre dalla tua app di autenticazione o inserisci un codice di backup.',
+            'mfa_code_label'  => 'Codice di verifica o di backup',
+            'mfa_submit'      => 'Verifica',
+            'mfa_cancel'      => 'Torna al login',
+            'mfa_error_invalid' => 'Codice di verifica o di backup non valido.',
         ],
 
         'dashboard' => [
@@ -132,6 +139,8 @@ return [
             'tabs_label'            => 'Schede contenuto',
             'tab_posts'             => 'Articoli',
             'tab_pages'             => 'Pagine',
+            'view_post'             => 'Visualizza articolo',
+            'view_page'             => 'Visualizza pagina',
             'new_post'              => 'Nuovo articolo',
             'choose_layout'         => 'Scegli un\'impaginazione',
             'default_post'          => 'Articolo predefinito',
@@ -164,6 +173,14 @@ return [
             'pagination_older'      => 'Articoli precedenti ➡',
             'new_page'              => 'Nuova pagina',
             'no_pages'              => 'Ancora nessuna pagina.',
+            'badge_home'                 => 'Pagina iniziale',
+            'badge_blog'                 => 'Pagina del blog',
+            'badge_search'               => 'Pagina di ricerca',
+            'badge_special_page_label'   => 'Pagina speciale',
+            'badge_docs_link'            => 'la documentazione',
+            'badge_home_popover'         => 'Questa è una pagina speciale configurata come pagina iniziale. Scopri di più in {docs_link}.',
+            'badge_blog_popover'         => 'Questa è una pagina speciale configurata per visualizzare il feed del blog. Scopri di più in {docs_link}.',
+            'badge_search_popover'       => 'Questa è una pagina speciale configurata per gestire le ricerche del sito. Scopri di più in {docs_link}.',
         ],
 
         'editor' => [
@@ -233,6 +250,16 @@ return [
             'feature_image'              => 'Immagine di copertina',
             'js_feature_image_confirm'   => 'Sostituire l\'immagine di copertina attuale con "{filename}"?',
             'js_feature_image_failed'    => 'Impossibile aggiornare l\'immagine di copertina.',
+            'insert_gallery'             => 'Inserisci galleria',
+            'insert_gallery_title'       => 'Inserisci le immagini allegate come galleria nell\'editor',
+            'js_gallery_inserted'        => 'Galleria inserita',
+            'gallery_picker_title'       => 'Seleziona immagini per la galleria',
+            'gallery_picker_select_all'  => 'Seleziona tutto',
+            'gallery_picker_deselect_all'=> 'Deseleziona tutto',
+            'gallery_picker_insert'      => 'Inserisci galleria ({count})',
+            'gallery_picker_cancel'      => 'Annulla',
+            'gallery_picker_count'       => '{selected} di {total} selezionate',
+            'gallery_picker_no_selected' => 'Seleziona almeno un\'immagine.',
         ],
 
         'images' => [
@@ -247,7 +274,10 @@ return [
             'delete_used_warning'=> 'Questa immagine è in uso nel contenuto qui sotto. Dovresti rimuoverla per evitare che i link non funzionino più.',
             'delete_anyway'      => 'Cancella comunque',
             'cancel'             => 'Annulla',
-            'slug_label'         => 'Cartella:',
+            'used_in_label'      => 'Usato in:',
+            'used_in_count'      => '{count} elementi',
+            'type_post'          => 'Articolo',
+            'type_page'          => 'Pagina',
             'error_delete'       => 'Impossibile cancellare l\'immagine.',
             'pagination_prev'    => '⬅ Precedente',
             'pagination_next'    => 'Seguente ➡',
@@ -259,7 +289,7 @@ return [
         'post_editor' => [
             'page_title'           => 'Editor articolo',
             'settings_title'       => 'Impostazioni articolo',
-            'tags_label'           => 'Tag (separati da virgola)',
+            'tags_label'           => 'Tag',
             'save'                 => 'Salva articolo',
             'preview'              => 'Anteprima articolo',
             'delete'               => 'Elimina articolo',
@@ -326,7 +356,7 @@ return [
 
             'nav' => [
                 'site'    => 'Sito',
-                'theme'   => 'Tema',
+                'theme'   => 'Design', // ENGLISH PLACEHOLDER
                 'css'     => 'CSS',
                 'user'    => 'Utente',
                 'updates' => 'Aggiornamenti',
@@ -344,6 +374,7 @@ return [
                 'posts_per_page'            => 'Articoli per pagina',
                 'search_excerpt_length'     => 'Lunghezza estratto di ricerca',
                 'search_excerpt_length_tip' => 'Numero di caratteri indicizzati per articolo nella ricerca. Valori più grandi migliorano la precisione ma aumentano l\'utilizzo della memoria. Impostare a 0 per indicizzare il contenuto completo.',
+                'search_include_pages'      => 'Includi le pagine nei risultati di ricerca',
                 'language'            => 'Lingua',
                 'timezone'            => 'Fuso orario',
                 'date_format'         => 'Formato data',
@@ -355,10 +386,12 @@ return [
                 'blog_page'           => 'Pagina del blog',
                 'base_url'            => 'URL base',
                 'favicon'             => 'Favicon',
+                'apple_touch_icon'    => 'Apple touch icon', // ENGLISH PLACEHOLDER
                 'og_image'            => 'Immagine Open Graph',
                 'og_image_format'     => 'Formato immagine Open Graph',
                 'og_banner'           => 'Banner (predefinito)',
                 'og_square'           => 'Quadrato',
+                'sidebar_logo'        => 'Sidebar logo', // ENGLISH PLACEHOLDER
                 'custom_nav'          => 'Voci di navigazione personalizzate',
                 'custom_nav_only'     => 'Sostituisci l\'intera navigazione con voci personalizzate',
                 'custom_routes'       => 'Route personalizzate',
@@ -396,12 +429,15 @@ return [
                 'create_search_page'      => 'Crea pagina di ricerca predefinita',
                 'dismiss_search_notice'   => 'Ignora',
                 'error_og_format'        => 'Il formato immagine Open Graph deve essere banner o square.',
+                'error_apple_touch_icon_type' => 'Apple touch icon must be a PNG image.', // ENGLISH PLACEHOLDER
                 'current'                => 'Attuale',
                 'tip_language_link'      => 'codice lingua',
                 'tip_timezone_link'      => 'elenco fusi orari PHP',
                 'tip_date_format_link'   => 'documentazione formato data PHP',
                 'tip_favicon'            => '512px quadrato è l\'ideale',
-                'tip_og_image'           => '1360x712 per banner, o 1200x1200 per quadrato',
+                'tip_apple_touch_icon'   => 'Must be square and PNG format, recommended 360x360px', // ENGLISH PLACEHOLDER
+                'tip_sidebar_logo'       => '124x34px works best', // ENGLISH PLACEHOLDER
+                'tip_og_image'           => 'consigliato 1360x712px per banner, o 1200x1200px per quadrato',
                 'tip_og_image_dynamic'   => 'Lascia vuoto per utilizzare i banner Open Graph generati dinamicamente.',
                 'tip_og_image_doc_link'  => 'Leggi la documentazione',
                 'tip_one_per_line'       => 'uno per riga',
@@ -432,19 +468,78 @@ return [
                 'admin_path_placeholder' => 'Leave empty to use /admin/',
                 'admin_path_current'   => 'Current admin URL:',
                 'admin_path_blocked'   => 'Direct access to /admin/ is blocked until you enter through this path.',
+                'mfa_section_title'             => 'Autenticazione a due fattori',
+                'mfa_status_enabled'            => 'Attiva',
+                'mfa_enabled_desc'              => 'L\'autenticazione a due fattori è attiva sul tuo account.',
+                'mfa_disabled_desc'             => 'Aggiungi un ulteriore livello di sicurezza al tuo account richiedendo un codice a 6 cifre da un\'app di autenticazione durante l\'accesso.',
+                'mfa_setup_btn'                 => 'Configura autenticazione a due fattori',
+                'mfa_setup_instructions'        => 'Scansiona il codice QR con la tua app di autenticazione (come 1Password, Google Authenticator, Bitwarden o Aegis), quindi inserisci il codice di verifica a 6 cifre qui sotto.',
+                'mfa_manual_entry_intro'        => 'Oppure inserisci questa chiave segreta manualmente nella tua app:',
+                'mfa_enter_code_label'          => 'Codice di verifica',
+                'mfa_activate_btn'              => 'Verifica e attiva',
+                'mfa_cancel_btn'                => 'Annulla configurazione',
+                'mfa_notice_enabled'            => 'L\'autenticazione a due fattori è stata abilitata con successo.',
+                'mfa_notice_disabled'           => 'L\'autenticazione a due fattori è stata disabilitata.',
+                'mfa_notice_codes_regenerated'  => 'Nuovi codici di backup generati.',
+                'mfa_error_verify_code'         => 'Codice di verifica non valido. Controlla la tua app di autenticazione e riprova.',
+                'mfa_error_password'            => 'Password errata.',
+                'mfa_backup_codes_heading'      => 'Importante: Salva i tuoi codici di backup',
+                'mfa_backup_codes_warning'      => 'Conserva questi codici in un luogo sicuro. Se perdi l\'accesso alla tua app di autenticazione, ogni codice può essere utilizzato una sola volta per accedere.',
+                'mfa_regenerate_codes_title'    => 'Genera nuovi codici di backup',
+                'mfa_regenerate_codes_btn'      => 'Genera nuovi codici',
+                'mfa_disable_title'             => 'Disabilita autenticazione a due fattori',
+                'mfa_disable_btn'               => 'Disabilita 2FA',
+                'mfa_confirm_password_label'    => 'Conferma la tua password attuale',
+                'mfa_copy'                      => 'Copia',
+                'mfa_copy_codes'                => 'Copia tutti i codici',
+                'mfa_copied'                    => 'Copiato!',
             ],
 
             'theme' => [
                 'page_title'          => 'Impostazioni tema - Pure Blog',
                 'heading'             => 'Impostazioni tema e layout',
                 'notice_updated'      => 'Impostazioni aggiornate.',
-                'notice_reset'        => 'Colori del tema ripristinati ai valori predefiniti.',
+                'notice_theme_applied'=> 'Theme applied.', // ENGLISH PLACEHOLDER
+                'notice_theme_created'=> 'Theme created and saved to your collection.', // ENGLISH PLACEHOLDER
+                'notice_theme_imported'=> 'Theme imported successfully.', // ENGLISH PLACEHOLDER
+                'notice_theme_deleted'=> 'Theme deleted.', // ENGLISH PLACEHOLDER
+                'notice_preview_exited'=> 'Theme preview exited.', // ENGLISH PLACEHOLDER
                 'error_save'          => 'Salvataggio impostazioni non riuscito.',
                 'error_font'          => 'Il font deve essere sans, serif o mono.',
                 'error_admin_font'    => 'Il font admin deve essere sans, serif o mono.',
                 'error_admin_color'   => 'La modalità colore admin deve essere light, dark o auto.',
                 'error_color_mode'    => 'La modalità colore deve essere light, dark o auto.',
                 'error_post_layout'   => 'Il layout degli articoli deve essere excerpt, full o archive.',
+                'error_theme_name'    => 'Please enter a valid theme name.', // ENGLISH PLACEHOLDER
+                'error_theme_folder'  => 'Unable to create themes directory.', // ENGLISH PLACEHOLDER
+                'error_theme_save'    => 'Unable to save theme file.', // ENGLISH PLACEHOLDER
+                'error_theme_upload'  => 'Failed to upload theme file.', // ENGLISH PLACEHOLDER
+                'error_theme_invalid' => 'Invalid JSON theme file format.', // ENGLISH PLACEHOLDER
+                'error_theme_not_found'=> 'Theme not found.', // ENGLISH PLACEHOLDER
+                'error_theme_delete'  => 'Unable to delete theme.', // ENGLISH PLACEHOLDER
+                'error_theme_empty'   => 'Please provide colour values for light mode, dark mode, or both.', // ENGLISH PLACEHOLDER
+                'error_theme_light_incomplete' => 'Please fill in all colour fields for light mode, or leave them all blank.', // ENGLISH PLACEHOLDER
+                'error_theme_dark_incomplete'  => 'Please fill in all colour fields for dark mode, or leave them all blank.', // ENGLISH PLACEHOLDER
+                'section_themes'      => 'Themes', // ENGLISH PLACEHOLDER
+                'themes_intro'        => 'Choose a theme from your collection, create your own, or {link} to learn more.', // ENGLISH PLACEHOLDER
+                'docs_link'           => 'read the documentation', // ENGLISH PLACEHOLDER
+                'active'              => 'Active', // ENGLISH PLACEHOLDER
+                'custom'              => 'Custom', // ENGLISH PLACEHOLDER
+                'apply'               => 'Apply', // ENGLISH PLACEHOLDER
+                'preview'             => 'Preview', // ENGLISH PLACEHOLDER
+                'previewing'          => 'Previewing Theme', // ENGLISH PLACEHOLDER
+                'preview_admin_only'  => 'Visible only to you', // ENGLISH PLACEHOLDER
+                'exit_preview'        => 'Exit Preview', // ENGLISH PLACEHOLDER
+                'delete_confirm'      => 'Are you sure you want to delete this custom theme?', // ENGLISH PLACEHOLDER
+                'section_creator'     => 'Theme Creator', // ENGLISH PLACEHOLDER
+                'creator_title'       => 'Theme Creator', // ENGLISH PLACEHOLDER
+                'creator_tip'         => 'Create a custom theme by providing a name and hex colour codes.', // ENGLISH PLACEHOLDER
+                'theme_name'          => 'Theme name', // ENGLISH PLACEHOLDER
+                'save_theme'          => 'Save theme', // ENGLISH PLACEHOLDER
+                'section_import'      => 'Import Theme', // ENGLISH PLACEHOLDER
+                'import_file_label'   => 'Import theme file', // ENGLISH PLACEHOLDER
+                'import_file_tip'     => '.json theme files', // ENGLISH PLACEHOLDER
+                'import_button'       => 'Import theme', // ENGLISH PLACEHOLDER
                 'section_fonts'       => 'Impostazioni caratteri',
                 'site_font'           => 'Carattere del sito',
                 'admin_font'          => 'Carattere dell\'admin',
@@ -454,9 +549,6 @@ return [
                 'color_light'         => 'Chiaro',
                 'color_dark'          => 'Scuro',
                 'color_auto'          => 'Auto',
-                'section_colors'      => 'Colori personalizzati del sito',
-                'gallery_promo'       => 'Sfoglia la {link} di PureBlog per ispirazione.',
-                'gallery_link'        => 'galleria temi',
                 'light_mode'          => 'Modalità chiara',
                 'dark_mode'           => 'Modalità scura',
                 'color_background'    => 'Colore di sfondo',
@@ -464,10 +556,6 @@ return [
                 'color_accent'        => 'Colore d\'accento',
                 'color_border'        => 'Colore del bordo',
                 'color_accent_bg'     => 'Sfondo d\'accento',
-                'reset_light'         => 'Ripristina colori chiari',
-                'reset_light_confirm' => 'Ripristinare i colori della modalità chiara ai valori predefiniti?',
-                'reset_dark'          => 'Ripristina colori scuri',
-                'reset_dark_confirm'  => 'Ripristinare i colori della modalità scura ai valori predefiniti?',
                 'section_post_layout' => 'Layout lista articoli',
                 'layout_excerpt'      => 'Estratto articolo',
                 'layout_full'         => 'Articolo completo',

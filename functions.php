@@ -35,6 +35,8 @@ const PUREBLOG_CONTENT_IMAGES_PATH = PUREBLOG_BASE_PATH . '/content/images';
 const PUREBLOG_CONTENT_CSS_PATH = PUREBLOG_BASE_PATH . '/content/css';
 const PUREBLOG_HOOKS_PATH = PUREBLOG_BASE_PATH . '/config/hooks.php';
 const PUREBLOG_CACHE_PATH = PUREBLOG_BASE_PATH . '/cache';
+const PUREBLOG_THEMES_PATH = PUREBLOG_BASE_PATH . '/content/themes';
+const PUREBLOG_CORE_THEMES_PATH = PUREBLOG_BASE_PATH . '/includes/themes';
 
 function detect_pureblog_version(): string
 {
@@ -71,6 +73,7 @@ function default_config(): array
         'footer_inject_post' => '',
         'posts_per_page' => 20,
         'search_excerpt_length' => 2500,
+        'search_include_pages' => true,
         'homepage_slug' => '',
         'blog_page_slug' => '',
         'search_page_slug' => 'search',
@@ -86,6 +89,10 @@ function default_config(): array
         'show_toc' => true,
         'show_related_posts' => true,
         'show_jsonld' => true,
+        'mfa_enabled' => false,
+        'mfa_secret' => '',
+        'mfa_backup_codes' => [],
+        'api_token_hash' => '',
         'cache' => [
             'enabled' => true,
             'rss_ttl' => 3600,
@@ -109,20 +116,27 @@ function default_config(): array
         ],
         'assets' => [
             'favicon' => '',
+            'apple_touch_icon' => '',
             'og_image' => '',
             'og_image_preferred' => 'banner',
+            'sidebar_logo' => '',
         ],
         'community' => [
             'purecomments_enabled' => false,
             'purecomments_url' => '',
+            'purecomments_autoload' => false,
+        ],
+        'updates' => [
+            'auto_update' => false,
+            'max_backups' => 0,
         ],
     ];
 }
 
-function load_config(): array
+function load_config(bool $reload = false): array
 {
     static $cfg = null;
-    if ($cfg !== null) {
+    if ($cfg !== null && !$reload) {
         return $cfg;
     }
 
@@ -148,6 +162,8 @@ function load_hooks(): void
 require __DIR__ . '/includes/lib/i18n.php';
 require __DIR__ . '/includes/lib/content.php';
 require __DIR__ . '/includes/lib/auth.php';
+require __DIR__ . '/includes/lib/totp.php';
+require __DIR__ . '/includes/lib/qrcode.php';
 require __DIR__ . '/includes/lib/template.php';
 require __DIR__ . '/includes/lib/cache.php';
 require __DIR__ . '/includes/lib/fork.php';

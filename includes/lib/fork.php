@@ -7,6 +7,14 @@ declare(strict_types=1);
 // Keep these together so they are easier to re-apply after later version upgrades.
 // ---------------------------------------------------------------------------
 
+function normalize_admin_path(string $raw): string
+{
+    $path = preg_replace('/[^a-z0-9_-]/', '', strtolower(trim(trim($raw), '/'))) ?? '';
+
+    // "admin" is the default location and "api" belongs to the REST API.
+    return in_array($path, ['admin', 'api'], true) ? '' : $path;
+}
+
 function custom_admin_path(): string
 {
     static $path = null;
@@ -15,12 +23,8 @@ function custom_admin_path(): string
     }
 
     $config = load_config();
-    $raw = trim((string) ($config['admin_path'] ?? ''));
-    $raw = trim($raw, '/');
-    $raw = preg_replace('/[^a-z0-9_-]/', '', strtolower($raw)) ?? '';
-    $path = ($raw !== '' && $raw !== 'admin') ? $raw : '';
 
-    return $path;
+    return $path = normalize_admin_path((string) ($config['admin_path'] ?? ''));
 }
 
 function is_custom_admin_routed(): bool
@@ -108,15 +112,19 @@ function route_custom_admin_request(string $requestPath): void
     exit;
 }
 
+// "v3.9.7-custom" and "3.9.7" are the same release; "3.9.7.1" is newer than both.
+function release_version_core(string $version): string
+{
+    $version = ltrim(strtolower(trim($version)), 'v');
+
+    return preg_replace('/-custom.*$/', '', $version) ?? $version;
+}
+
 function is_newer_release(string $latest, string $current): bool
 {
-    if (versions_match($current, $latest)) {
-        return false;
-    }
-
-    $latestCore = preg_replace('/[^0-9.].*/', '', ltrim(strtolower(trim($latest)), 'v')) ?? '';
-    $currentCore = preg_replace('/[^0-9.].*/', '', ltrim(strtolower(trim($current)), 'v')) ?? '';
-    if ($latestCore === '' || $currentCore === '') {
+    $latestCore = release_version_core($latest);
+    $currentCore = release_version_core($current);
+    if (!preg_match('/^\d/', $latestCore) || !preg_match('/^\d/', $currentCore)) {
         return !versions_match($current, $latest);
     }
 

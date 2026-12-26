@@ -111,36 +111,6 @@ function download_url_to_file(string $url, string $destination): ?string
     );
 }
 
-/**
- * @return list<string>
- */
-function collect_relative_files(string $root): array
-{
-    $files = [];
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
-    );
-
-    foreach ($iterator as $item) {
-        if (!$item->isFile()) {
-            continue;
-        }
-        $fullPath = str_replace('\\', '/', $item->getPathname());
-        $prefix = rtrim(str_replace('\\', '/', $root), '/') . '/';
-        if (!str_starts_with($fullPath, $prefix)) {
-            continue;
-        }
-        $relative = substr($fullPath, strlen($prefix));
-        if ($relative === '' || str_starts_with($relative, '.git/')) {
-            continue;
-        }
-        $files[] = $relative;
-    }
-
-    sort($files);
-    return $files;
-}
-
 function is_htaccess_path(string $relativePath): bool
 {
     return basename(str_replace('\\', '/', $relativePath)) === '.htaccess';
@@ -154,9 +124,14 @@ function is_htaccess_path(string $relativePath): bool
 function collect_existing_htaccess_files(): array
 {
     $files = [];
+    $preserveTop = array_fill_keys(preserved_top_level_paths(), true);
     $all = collect_relative_files(PUREBLOG_BASE_PATH);
     foreach ($all as $relative) {
         if (!is_htaccess_path($relative)) {
+            continue;
+        }
+        $top = (string) strtok($relative, '/');
+        if (isset($preserveTop[$top]) || $top === 'backup') {
             continue;
         }
         $fullPath = PUREBLOG_BASE_PATH . '/' . $relative;
@@ -177,6 +152,12 @@ function restore_htaccess_files(array $files): void
 {
     foreach ($files as $relative => $content) {
         $target = PUREBLOG_BASE_PATH . '/' . $relative;
+        if (is_file($target)) {
+            $existing = @file_get_contents($target);
+            if ($existing === $content) {
+                continue;
+            }
+        }
         $dir = dirname($target);
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new RuntimeException(t('admin.settings.updates.error_htaccess_dir', ['path' => $relative]));
@@ -445,6 +426,10 @@ function backup_core_paths(string $backupRoot, array $items): void
         }
         copy_path_recursive($src, $backupRoot . '/' . $item);
     }
+    $versionFile = PUREBLOG_BASE_PATH . '/VERSION';
+    if (file_exists($versionFile)) {
+        @copy($versionFile, $backupRoot . '/VERSION');
+    }
 }
 
 function restore_core_paths_from_backup(string $backupRoot): void
@@ -463,6 +448,22 @@ function restore_core_paths_from_backup(string $backupRoot): void
             copy_path_recursive($backup, $target);
         }
     }
+
+    // If the backup folder does not contain a VERSION file (e.g. created by earlier releases),
+    // extract and restore the previous version from the backup directory name if available.
+    $versionTarget = PUREBLOG_BASE_PATH . '/VERSION';
+    if (!file_exists($backupRoot . '/VERSION')) {
+        $backupDirName = basename($backupRoot);
+        if (preg_match('/^pureblog-backup-\d{8}-\d{6}-([a-zA-Z0-9._-]+)-[a-f0-9]+$/', $backupDirName, $m)) {
+            $recoveredVersion = str_replace('-', '.', $m[1]);
+            @file_put_contents($versionTarget, $recoveredVersion . PHP_EOL);
+        }
+    }
+
+    if (function_exists('opcache_reset')) {
+        @opcache_reset();
+    }
+    @unlink(PUREBLOG_BASE_PATH . '/content/.version-cache');
 }
 
 /**
@@ -701,6 +702,12 @@ function apply_release_update(string $zipballUrl, string $releaseTag = ''): arra
 
         @unlink(PUREBLOG_BASE_PATH . '/content/.version-cache');
 
+        $cfg = function_exists('load_config') ? load_config() : [];
+        $maxBackups = (int) ($cfg['updates']['max_backups'] ?? 0);
+        if ($maxBackups > 0) {
+            prune_old_backups($maxBackups);
+        }
+
         return [
             'ok' => true,
             'message' => t('admin.settings.updates.notice_update_applied'),
@@ -729,8 +736,13 @@ function apply_release_update(string $zipballUrl, string $releaseTag = ''): arra
 
 function fetch_latest_pureblog_release(): array
 {
+    $config = function_exists('load_config') ? load_config() : [];
+    $includeBeta = !empty($config['beta_updates']);
+    $api = 'https://api.github.com/repos/Banezzz/pureblog/releases';
+
+    // releases/latest skips pre-releases, so the beta channel reads the newest entry of the list.
     $result = pureblog_http_get(
-        'https://api.github.com/repos/Banezzz/pureblog/releases/latest',
+        $includeBeta ? $api . '?per_page=10' : $api . '/latest',
         8,
         ['User-Agent: Pureblog-Updates-Check', 'Accept: application/vnd.github+json']
     );
@@ -738,6 +750,14 @@ function fetch_latest_pureblog_release(): array
         return ['ok' => false, 'error' => $result['error']];
     }
     $json = json_decode($result['body'], true);
+    if (is_array($json) && $includeBeta) {
+        $published = array_filter($json, static fn($release): bool => is_array($release) && empty($release['draft']));
+        usort($published, static fn(array $a, array $b): int => version_compare(
+            release_version_core((string) ($b['tag_name'] ?? '')),
+            release_version_core((string) ($a['tag_name'] ?? ''))
+        ));
+        $json = $published[0] ?? null;
+    }
     if (!is_array($json)) {
         return ['ok' => false, 'error' => t('admin.settings.updates.error_github_json')];
     }
@@ -749,4 +769,105 @@ function fetch_latest_pureblog_release(): array
         'zipball_url'  => (string) ($json['zipball_url'] ?? ''),
         'published_at' => (string) ($json['published_at'] ?? ''),
     ];
+}
+
+function prune_old_backups(int $maxBackups): void
+{
+    if ($maxBackups <= 0) {
+        return;
+    }
+    $backups = list_available_backups();
+    foreach (array_slice($backups, $maxBackups) as $oldBackup) {
+        delete_named_backup($oldBackup);
+    }
+}
+
+function check_and_run_auto_update(array $config): ?array
+{
+    if (PHP_SAPI === 'cli' || empty($config['updates']['auto_update'])) {
+        return null;
+    }
+
+    $currentVersion = detect_current_pureblog_version();
+    if ($currentVersion === 'unknown') {
+        return null;
+    }
+
+    $versionCacheFile = PUREBLOG_BASE_PATH . '/content/.version-cache';
+    $cacheAge = is_file($versionCacheFile) ? (time() - (int) @filemtime($versionCacheFile)) : PHP_INT_MAX;
+    $latestVersion = '';
+    $release = null;
+
+    if ($cacheAge > 600) {
+        $release = fetch_latest_pureblog_release();
+        if (($release['ok'] ?? false) && ($release['tag'] ?? '') !== '') {
+            $latestVersion = (string) $release['tag'];
+            @file_put_contents($versionCacheFile, $latestVersion);
+        } else {
+            return null;
+        }
+    } else {
+        $cached = @file_get_contents($versionCacheFile);
+        $latestVersion = is_string($cached) ? trim($cached) : '';
+    }
+
+    if ($latestVersion === '' || !is_newer_release($latestVersion, $currentVersion)) {
+        return null;
+    }
+
+    $breakingMarker = PUREBLOG_BASE_PATH . '/content/.auto-update-breaking';
+    if (is_file($breakingMarker) && trim((string) @file_get_contents($breakingMarker)) === $latestVersion) {
+        return null;
+    }
+
+    $lockFile = PUREBLOG_BASE_PATH . '/content/.auto-update.lock';
+    $lockHandle = @fopen($lockFile, 'c');
+    if ($lockHandle === false) {
+        return null;
+    }
+    if (!@flock($lockHandle, LOCK_EX | LOCK_NB)) {
+        @fclose($lockHandle);
+        return null;
+    }
+
+    try {
+        if ($release === null) {
+            $release = fetch_latest_pureblog_release();
+        }
+        if (!($release['ok'] ?? false) || empty($release['zipball_url'])) {
+            return null;
+        }
+
+        $latestTag = (string) ($release['tag'] ?? $latestVersion);
+        if (!is_newer_release($latestTag, $currentVersion)) {
+            return null;
+        }
+
+        $plan = build_package_upgrade_plan((string) $release['zipball_url']);
+        if (!($plan['ok'] ?? false)) {
+            return null;
+        }
+        if (!empty($plan['breaking'])) {
+            @file_put_contents($breakingMarker, $latestTag);
+            return [
+                'ok'       => false,
+                'breaking' => true,
+                'version'  => normalize_version_label($latestTag),
+            ];
+        }
+
+        $result = apply_release_update((string) $release['zipball_url'], $latestTag);
+        if (!($result['ok'] ?? false)) {
+            return null;
+        }
+
+        @unlink($breakingMarker);
+        return [
+            'ok'      => true,
+            'version' => normalize_version_label($latestTag),
+        ];
+    } finally {
+        @flock($lockHandle, LOCK_UN);
+        @fclose($lockHandle);
+    }
 }

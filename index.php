@@ -18,8 +18,13 @@ $requestPathWithSlash = $requestPath === '' ? '/' : ('/' . $requestPath);
 
 route_custom_admin_request($requestPath);
 
-$queryString = $_SERVER['QUERY_STRING'] ?? '';
-$cacheKey = $queryString !== '' ? $requestPathWithSlash . '?' . $queryString : $requestPathWithSlash;
+if ($requestPath === 'api' || str_starts_with($requestPath, 'api/')) {
+    require __DIR__ . '/api.php';
+    exit;
+}
+
+$pageParam = filter_var($_GET['page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+$cacheKey = $pageParam !== false && $pageParam !== null ? $requestPathWithSlash . '?page=' . $pageParam : $requestPathWithSlash;
 if (!cache_should_bypass($config)) {
     $cached = cache_read($cacheKey);
     if ($cached !== null) {
@@ -111,6 +116,9 @@ if ($isTag && $tagSlug !== '') {
             }
             return false;
         }));
+    }
+    if (!$tagPosts) {
+        http_response_code(404);
     }
 }
 
@@ -205,7 +213,7 @@ $postListLayout = $config['theme']['post_list_layout'] ?? 'excerpt';
 
 ?>
 <?php if ($__p = find_include('header')) require $__p; ?>
-<?php render_masthead_layout($config, ['post' => $post ?? null, 'page' => $page ?? null]); ?>
+<?php render_masthead_layout($config, ['post' => $post ?? null, 'page' => $page ?? null, 'isTag' => $isTag ?? false]); ?>
     <main>
         <?php if ($isArchive): ?>
             <h1><?= e($archiveYear !== '' ? t('frontend.archive_year', ['year' => $archiveYear]) : t('frontend.archive_heading')) ?></h1>
@@ -237,7 +245,7 @@ $postListLayout = $config['theme']['post_list_layout'] ?? 'excerpt';
                 <p><?= e(t('frontend.no_posts_for_tag')) ?></p>
             <?php else: ?>
                 <?php
-                $paginationBase = base_path() . '/tag/' . rawurlencode($tagSlug);
+                $paginationBase = base_path() . '/tag/' . $tagSlug;
                 if ($__p = find_include('post-list')) require $__p;
                 ?>
             <?php endif; ?>

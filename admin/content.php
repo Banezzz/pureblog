@@ -66,7 +66,9 @@ foreach ($allPosts as $p) {
         $t = trim((string) $t);
         if ($t !== '') {
             $slug = normalize_tag($t);
-            $availableTags[$slug] ??= $t;
+            if ($slug !== '') {
+                $availableTags[$slug] ??= $t;
+            }
         }
     }
 }
@@ -145,7 +147,7 @@ if ($anyFilter) {
         $parts[] = t('date.months.' . ($filterMonth - 1));
     }
     if ($filterTag !== '') {
-        $parts[] = $filterTag;
+        $parts[] = $availableTags[$filterTag] ?? $filterTag;
     }
     if ($filterStatus !== '') {
         $parts[] = t('admin.editor.status_' . $filterStatus);
@@ -185,7 +187,25 @@ $adminTitle = t('admin.content.page_title');
 require __DIR__ . '/../includes/admin-head.php';
 ?>
     <main class="mid">
-        <h1><?= e($tab === 'pages' ? t('admin.content.tab_pages') : t('admin.content.tab_posts')) ?></h1>
+        <h1><?= e($blogPostsEnabled ? t('admin.nav.content') : t('admin.content.tab_pages')) ?></h1>
+        <?php if ($blogPostsEnabled): ?>
+            <nav class="settings-tabs-nav" aria-label="<?= e(t('admin.nav.content')) ?>">
+                <ul class="settings-tabs-list">
+                    <li class="settings-tab-item">
+                        <a href="<?= base_path() ?>/admin/content.php?tab=posts" class="settings-tab-link<?= $tab === 'posts' ? ' active' : '' ?>">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-notebook-pen"></use></svg>
+                            <span><?= e(t('admin.content.tab_posts')) ?></span>
+                        </a>
+                    </li>
+                    <li class="settings-tab-item">
+                        <a href="<?= base_path() ?>/admin/content.php?tab=pages" class="settings-tab-link<?= $tab === 'pages' ? ' active' : '' ?>">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-file-text"></use></svg>
+                            <span><?= e(t('admin.content.tab_pages')) ?></span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        <?php endif; ?>
         <nav class="admin-actions">
             <?php if ($tab === 'pages'): ?>
                 <a class="button save" href="<?= base_path() ?>/admin/edit-page.php?action=new"><svg class="icon" aria-hidden="true"><use href="#icon-file-plus-corner"></use></svg> <?= e(t('admin.content.new_page')) ?></a>
@@ -297,6 +317,14 @@ require __DIR__ . '/../includes/admin-head.php';
             <?php else: ?>
                 <ul class="admin-list">
                     <?php foreach ($posts as $post): ?>
+                        <?php
+                        $postSlug   = (string) ($post['slug'] ?? '');
+                        $postStatus = (string) ($post['status'] ?? 'draft');
+                        $postViewUrl = ($postStatus === 'published')
+                            ? (base_path() . '/' . rawurlencode($postSlug))
+                            : (base_path() . '/admin/preview.php?type=post&slug=' . urlencode($postSlug));
+                        $postTags = array_values(array_filter(array_map('trim', (array) ($post['tags'] ?? []))));
+                        ?>
                         <li class="admin-list-item">
                             <a class="admin-list-title" href="<?= base_path() ?>/admin/edit-post.php?slug=<?= e($post['slug']) ?>">
                                 <?= e($post['title']) ?>
@@ -304,6 +332,18 @@ require __DIR__ . '/../includes/admin-head.php';
                             <div class="admin-list-meta">
                                 <span><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> <?= e(format_datetime_for_display((string) ($post['date'] ?? ''), $config, $postDateFmt)) ?></span>
                                 <span class="status <?= e($post['status']) ?>"><svg class="icon" aria-hidden="true"><use href="#icon-toggle-right"></use></svg> <?= e(t('admin.editor.status_' . $post['status'])) ?></span>
+                                <a class="admin-list-view" href="<?= e($postViewUrl) ?>" target="_blank" rel="noopener noreferrer" title="<?= e(t('admin.content.view_post')) ?>">
+                                    <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg> <?= e(t('admin.content.view_post')) ?>
+                                </a>
+                                <?php if ($postTags): ?>
+                                    <span class="admin-list-tags">
+                                        <svg class="icon" aria-hidden="true"><use href="#icon-tag"></use></svg>
+                                        <?php foreach ($postTags as $idx => $tag): ?>
+                                            <?php $tagSlug = normalize_tag($tag); ?>
+                                            <a class="admin-tag-link<?= $filterTag === $tagSlug ? ' active' : '' ?>" href="<?= base_path() ?>/admin/content.php?tab=posts&amp;tag=<?= urlencode($tagSlug) ?>"><?= e($tag) ?></a><?= $idx < count($postTags) - 1 ? ',' : '' ?>
+                                        <?php endforeach; ?>
+                                    </span>
+                                <?php endif; ?>
                             </div>
                         </li>
                     <?php endforeach; ?>
@@ -342,14 +382,92 @@ require __DIR__ . '/../includes/admin-head.php';
             <?php if (!$pages): ?>
                 <p><?= e(t('admin.content.no_pages')) ?></p>
             <?php else: ?>
+                <?php
+                $homepageSlug   = trim((string) ($config['homepage_slug'] ?? 'home'));
+                $blogPageSlug   = trim((string) ($config['blog_page_slug'] ?? 'blog'));
+                $searchPageSlug = trim((string) ($config['search_page_slug'] ?? 'search'));
+                $blogFeedHidden = ($blogPageSlug === '__hidden__');
+                ?>
                 <ul class="admin-list">
                     <?php foreach ($pages as $page): ?>
+                        <?php
+                        $pageSlug   = (string) ($page['slug'] ?? '');
+                        $pageStatus = (string) ($page['status'] ?? 'draft');
+                        $isHome     = $homepageSlug !== '' && $pageSlug === $homepageSlug;
+                        $isBlog     = !$blogFeedHidden && $blogPageSlug !== '' && $pageSlug === $blogPageSlug;
+                        $isSearch   = $searchPageSlug !== '' && $pageSlug === $searchPageSlug;
+                        if ($pageStatus === 'published') {
+                            $pageViewUrl = $isHome ? (base_path() . '/') : (base_path() . '/' . rawurlencode($pageSlug));
+                        } else {
+                            $pageViewUrl = base_path() . '/admin/preview.php?type=page&slug=' . urlencode($pageSlug);
+                        }
+                        ?>
                         <li class="admin-list-item">
                             <a class="admin-list-title" href="<?= base_path() ?>/admin/edit-page.php?slug=<?= e($page['slug']) ?>">
                                 <?= e($page['title']) ?>
                             </a>
                             <div class="admin-list-meta">
                                 <span class="status <?= e($page['status']) ?>"><svg class="icon" aria-hidden="true"><use href="#icon-toggle-right"></use></svg> <?= e(t('admin.editor.status_' . $page['status'])) ?></span>
+                                <a class="admin-list-view" href="<?= e($pageViewUrl) ?>" target="_blank" rel="noopener noreferrer" title="<?= e(t('admin.content.view_page')) ?>">
+                                    <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg> <?= e(t('admin.content.view_page')) ?>
+                                </a>
+                                <?php if ($isHome): ?>
+                                    <div class="page-badge-wrapper">
+                                        <button type="button" class="page-badge home" aria-expanded="false" aria-controls="badge-popover-home-<?= e($pageSlug) ?>">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-globe"></use></svg> <?= e(t('admin.content.badge_home')) ?>
+                                        </button>
+                                        <div id="badge-popover-home-<?= e($pageSlug) ?>" class="page-badge-popover" hidden>
+                                            <div class="page-badge-popover-top">
+                                                <span class="page-badge-popover-label"><?= e(t('admin.content.badge_special_page_label')) ?></span>
+                                                <button type="button" class="page-badge-popover-close" aria-label="Close">&times;</button>
+                                            </div>
+                                            <div class="page-badge-popover-title"><?= e(t('admin.content.badge_home')) ?></div>
+                                            <p class="page-badge-popover-text">
+                                                <?= t('admin.content.badge_home_popover', [
+                                                    'docs_link' => '<a href="https://docs.pureblog.org/special-pages/" target="_blank" rel="noopener noreferrer">' . e(t('admin.content.badge_docs_link')) . '</a>'
+                                                ]) ?>
+                                            </p>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if ($isBlog): ?>
+                                    <div class="page-badge-wrapper">
+                                        <button type="button" class="page-badge blog" aria-expanded="false" aria-controls="badge-popover-blog-<?= e($pageSlug) ?>">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-notebook-pen"></use></svg> <?= e(t('admin.content.badge_blog')) ?>
+                                        </button>
+                                        <div id="badge-popover-blog-<?= e($pageSlug) ?>" class="page-badge-popover" hidden>
+                                            <div class="page-badge-popover-top">
+                                                <span class="page-badge-popover-label"><?= e(t('admin.content.badge_special_page_label')) ?></span>
+                                                <button type="button" class="page-badge-popover-close" aria-label="Close">&times;</button>
+                                            </div>
+                                            <div class="page-badge-popover-title"><?= e(t('admin.content.badge_blog')) ?></div>
+                                            <p class="page-badge-popover-text">
+                                                <?= t('admin.content.badge_blog_popover', [
+                                                    'docs_link' => '<a href="https://docs.pureblog.org/special-pages/" target="_blank" rel="noopener noreferrer">' . e(t('admin.content.badge_docs_link')) . '</a>'
+                                                ]) ?>
+                                            </p>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if ($isSearch): ?>
+                                    <div class="page-badge-wrapper">
+                                        <button type="button" class="page-badge search" aria-expanded="false" aria-controls="badge-popover-search-<?= e($pageSlug) ?>">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg> <?= e(t('admin.content.badge_search')) ?>
+                                        </button>
+                                        <div id="badge-popover-search-<?= e($pageSlug) ?>" class="page-badge-popover" hidden>
+                                            <div class="page-badge-popover-top">
+                                                <span class="page-badge-popover-label"><?= e(t('admin.content.badge_special_page_label')) ?></span>
+                                                <button type="button" class="page-badge-popover-close" aria-label="Close">&times;</button>
+                                            </div>
+                                            <div class="page-badge-popover-title"><?= e(t('admin.content.badge_search')) ?></div>
+                                            <p class="page-badge-popover-text">
+                                                <?= t('admin.content.badge_search_popover', [
+                                                    'docs_link' => '<a href="https://docs.pureblog.org/special-pages/" target="_blank" rel="noopener noreferrer">' . e(t('admin.content.badge_docs_link')) . '</a>'
+                                                ]) ?>
+                                            </p>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </li>
                     <?php endforeach; ?>
