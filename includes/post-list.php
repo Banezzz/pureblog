@@ -20,7 +20,7 @@ $paginationQueryParams = (isset($paginationQueryParams) && is_array($paginationQ
             <?php if ($postListLayout === 'excerpt'): ?>
                 <div class="excerpt-view">
                     <h2><a href="<?= base_path() ?>/<?= e($post['slug']) ?>"><?= e($post['title']) ?></a></h2>
-                    <?php if ($post['date']): ?>
+                    <?php if (!empty($post['date'])): ?>
                         <p><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> <time datetime="<?= e(format_datetime_for_display((string) $post['date'], $config ?? [], 'c')) ?>"><?= e(format_post_date_for_display((string) $post['date'], $config ?? [])) ?></time></p>
                     <?php endif; ?>
                     <?php
@@ -38,8 +38,8 @@ $paginationQueryParams = (isset($paginationQueryParams) && is_array($paginationQ
             <!-- Full post view -->
             <?php elseif ($postListLayout === 'full'): ?>
                 <div class="full-post-view">
-                    <h1><a href="<?= base_path() ?>/<?= e($post['slug']) ?>"><?= e($post['title']) ?></a></h1>
-                    <?php if ($post['date']): ?>
+                    <h2><a href="<?= base_path() ?>/<?= e($post['slug']) ?>"><?= e($post['title']) ?></a></h2>
+                    <?php if (!empty($post['date'])): ?>
                         <p class="post-date"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> <time datetime="<?= e(format_datetime_for_display((string) $post['date'], $config ?? [], 'c')) ?>"><?= e(format_post_date_for_display((string) $post['date'], $config ?? [])) ?></time></p>
                     <?php endif; ?>
                     <?= render_markdown($post['content'], ['post_title' => (string) ($post['title'] ?? '')]) ?>
@@ -59,14 +59,14 @@ $paginationQueryParams = (isset($paginationQueryParams) && is_array($paginationQ
             $prevParams = array_merge($paginationQueryParams, ['page' => (string) ($currentPage - 1)]);
             $prevHref = e($paginationBase) . '?' . e(http_build_query($prevParams));
             ?>
-            <a href="<?= $prevHref ?>"><?= e(t('frontend.pagination_newer')) ?></a>
+            <a class="pagination-newer" href="<?= $prevHref ?>"><?= e(t('frontend.pagination_newer')) ?></a>
         <?php endif; ?>
         <?php if ($currentPage < $totalPages): ?>
             <?php
             $nextParams = array_merge($paginationQueryParams, ['page' => (string) ($currentPage + 1)]);
             $nextHref = e($paginationBase) . '?' . e(http_build_query($nextParams));
             ?>
-            <a href="<?= $nextHref ?>"><?= e(t('frontend.pagination_older')) ?></a>
+            <a class="pagination-older" href="<?= $nextHref ?>"><?= e(t('frontend.pagination_older')) ?></a>
         <?php endif; ?>
     </nav>
 <?php endif; ?>

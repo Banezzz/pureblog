@@ -12,8 +12,10 @@ $config = $config ?? [];
 $fontStack = $fontStack ?? font_stack_css($config['theme']['font_stack'] ?? 'sans');
 $pageTitle = $pageTitle ?? ($post['title'] ?? t('frontend.post_not_found'));
 $metaDescription = $metaDescription ?? (!empty($post['description']) ? $post['description'] : '');
-start_admin_session();
-maybe_restore_admin_from_cookie();
+if (!empty($_COOKIE[session_name()]) || !empty($_COOKIE[get_remember_me_cookie_name()])) {
+    start_admin_session();
+    maybe_restore_admin_from_cookie();
+}
 $isAdminLoggedIn = is_admin_logged_in();
 
 ?>
@@ -65,7 +67,7 @@ $isAdminLoggedIn = is_admin_logged_in();
             <?php endif; ?>
         <?php endif; ?>
         <?php if ($isAdminLoggedIn): ?>
-            <a class="admin-edit-link" href="<?= e(base_path() . '/admin/edit-post.php?slug=' . urlencode((string) ($post['slug'] ?? ''))) ?>">
+            <a class="admin-edit-link" href="<?= e(admin_url('edit-post.php?slug=') . urlencode((string) ($post['slug'] ?? ''))) ?>">
                 <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
                 <span><?= e(t('frontend.edit_post')) ?></span>
             </a>

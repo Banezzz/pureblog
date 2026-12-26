@@ -7,6 +7,36 @@ require __DIR__ . '/bootstrap.php';
 $config = load_config();
 $fontStack = font_stack_css($config['theme']['admin_font_stack'] ?? 'sans');
 
+if (isset($_GET['delete_asset']) && in_array($_GET['delete_asset'], ['favicon', 'apple_touch_icon', 'og_image', 'sidebar_logo'], true)) {
+    $token = $_GET['csrf_token'] ?? '';
+    $sessionToken = $_SESSION['csrf_token'] ?? '';
+    if ($token === '' || !is_string($sessionToken) || !hash_equals($sessionToken, $token)) {
+        http_response_code(403);
+        exit('Invalid CSRF token.');
+    }
+
+    $asset = $_GET['delete_asset'];
+    if (isset($config['assets'][$asset])) {
+        $assetPath = $config['assets'][$asset];
+        if ($assetPath !== '') {
+            $filePath = PUREBLOG_BASE_PATH . $assetPath;
+            if (file_exists($filePath)) {
+                if (validate_image_path(PUREBLOG_CONTENT_IMAGES_PATH, $filePath)) {
+                    @unlink($filePath);
+                }
+            }
+        }
+        unset($config['assets'][$asset]);
+        if (save_config($config)) {
+            $_SESSION['admin_action_flash'] = ['ok' => true, 'message' => t('admin.settings.site.notice_updated')];
+        } else {
+            $_SESSION['admin_action_flash'] = ['ok' => false, 'message' => t('admin.settings.site.error_save')];
+        }
+    }
+    header('Location: ' . base_path() . '/admin/settings-site.php');
+    exit;
+}
+
 $errors = [];
 $notice = '';
 $hiddenBlogValue = '__hidden__';
@@ -14,7 +44,30 @@ $pages = get_all_pages(true);
 $pageOptions = array_values(array_filter($pages, fn($page) => ($page['slug'] ?? '') !== ''));
 $pageSlugLookup = array_fill_keys(array_map(fn($page) => $page['slug'], $pageOptions), true);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_backup'])) {
+    verify_csrf();
+    $backupResult = create_site_backup_zip();
+    if ($backupResult['ok'] ?? false) {
+        $zipPath = (string) $backupResult['path'];
+        $zipName = (string) $backupResult['filename'];
+        try {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment; filename="' . $zipName . '"');
+            header('Content-Length: ' . (string) filesize($zipPath));
+            header('Cache-Control: no-store, no-cache, must-revalidate');
+            readfile($zipPath);
+        } finally {
+            @unlink($zipPath);
+        }
+        exit;
+    }
+    $errors[] = (string) ($backupResult['error'] ?? t('admin.settings.site.error_backup_zip'));
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id']) && !isset($_POST['download_backup'])) {
     verify_csrf();
     $siteTitle = trim($_POST['site_title'] ?? '');
     $siteTagline = trim($_POST['site_tagline'] ?? '');
@@ -29,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
     $footerInjectPost = trim($_POST['footer_inject_post'] ?? '');
     $postsPerPage = (int) ($_POST['posts_per_page'] ?? 20);
     $searchExcerptLength = max(0, (int) ($_POST['search_excerpt_length'] ?? 2500));
+    $searchIncludePages = !empty($_POST['search_include_pages']);
     $language = trim($_POST['language'] ?? '');
     $timezone = trim($_POST['timezone'] ?? '');
     $dateFormat = trim($_POST['date_format'] ?? '');
@@ -48,6 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
     $enableBlogPosts = ($blogPageSlug === $hiddenBlogValue) ? !empty($_POST['enable_blog_posts']) : true;
     $purecommentsEnabled = !empty($_POST['purecomments_enabled']);
     $purecommentsUrl = trim($_POST['purecomments_url'] ?? '');
+    $purecommentsAutoload = !empty($_POST['purecomments_autoload']);
 
     if ($siteTitle === '') {
         $errors[] = t('admin.settings.site.error_title');
@@ -99,6 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
         $config['footer_inject_post'] = $footerInjectPost;
         $config['posts_per_page'] = $postsPerPage;
         $config['search_excerpt_length'] = $searchExcerptLength;
+        $config['search_include_pages'] = $searchIncludePages;
         $config['language'] = $language !== '' ? $language : 'en';
         $config['timezone'] = $timezone;
         $config['date_format'] = $dateFormat;
@@ -117,9 +173,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
         $config['enable_blog_posts'] = $enableBlogPosts;
         $config['community']['purecomments_enabled'] = $purecommentsEnabled;
         $config['community']['purecomments_url'] = rtrim($purecommentsUrl, '/');
+        $config['community']['purecomments_autoload'] = $purecommentsAutoload;
 
         if (!isset($config['assets'])) {
-            $config['assets'] = ['favicon' => '', 'og_image' => '', 'og_image_preferred' => 'banner'];
+            $config['assets'] = ['favicon' => '', 'apple_touch_icon' => '', 'og_image' => '', 'og_image_preferred' => 'banner', 'sidebar_logo' => ''];
         }
         $config['assets']['og_image_preferred'] = $ogImagePreferred;
 
@@ -150,6 +207,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
             }
         }
 
+        if (!empty($_FILES['apple_touch_icon']['name']) && $_FILES['apple_touch_icon']['error'] === UPLOAD_ERR_OK) {
+            $mimeType = $finfo->file($_FILES['apple_touch_icon']['tmp_name']) ?: '';
+            if ($mimeType === 'image/png') {
+                $name = basename($_FILES['apple_touch_icon']['name']);
+                $name = strtolower($name);
+                $name = preg_replace('/[^a-z0-9._-]/', '-', $name) ?? $name;
+                $name = preg_replace('/-+/', '-', $name) ?? $name;
+                $name = trim($name, '-');
+                if ($name !== '') {
+                    $dest = $assetDir . '/' . $name;
+                    if (move_uploaded_file($_FILES['apple_touch_icon']['tmp_name'], $dest)) {
+                        $config['assets']['apple_touch_icon'] = '/content/images/' . $name;
+                    }
+                }
+            } else {
+                $errors[] = t('admin.settings.site.error_apple_touch_icon_type');
+            }
+        }
+
         if (!empty($_FILES['og_image']['name']) && $_FILES['og_image']['error'] === UPLOAD_ERR_OK) {
             $mimeType = $finfo->file($_FILES['og_image']['tmp_name']) ?: '';
             if (in_array($mimeType, $allowedImageTypes, true)) {
@@ -169,7 +245,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
             }
         }
 
+        if (!empty($_FILES['sidebar_logo']['name']) && $_FILES['sidebar_logo']['error'] === UPLOAD_ERR_OK) {
+            $mimeType = $finfo->file($_FILES['sidebar_logo']['tmp_name']) ?: '';
+            if (in_array($mimeType, $allowedImageTypes, true)) {
+                $name = basename($_FILES['sidebar_logo']['name']);
+                $name = strtolower($name);
+                $name = preg_replace('/[^a-z0-9._-]/', '-', $name) ?? $name;
+                $name = preg_replace('/-+/', '-', $name) ?? $name;
+                $name = trim($name, '-');
+                if ($name !== '') {
+                    $dest = $assetDir . '/' . $name;
+                    if (move_uploaded_file($_FILES['sidebar_logo']['tmp_name'], $dest)) {
+                        $config['assets']['sidebar_logo'] = '/content/images/' . $name;
+                    }
+                }
+            } else {
+                $errors[] = t('admin.editor.error_upload_type');
+            }
+        }
+
         if (save_config($config)) {
+            build_search_index();
             $notice = t('admin.settings.site.notice_updated');
         } else {
             $errors[] = t('admin.settings.site.error_save');
@@ -182,6 +278,7 @@ require __DIR__ . '/../includes/admin-head.php';
 ?>
     <main class="mid">
         <h1><?= e(t('admin.settings.site.heading')) ?></h1>
+        <?php require __DIR__ . '/../includes/admin-settings-nav.php'; ?>
         <?php require __DIR__ . '/../includes/admin-notices.php'; ?>
 
         <nav class="admin-actions">
@@ -189,6 +286,13 @@ require __DIR__ . '/../includes/admin-head.php';
                 <svg class="icon" aria-hidden="true"><use href="#icon-save"></use></svg>
                 <?= e(t('admin.settings.nav.save')) ?>
             </button>
+            <form method="post" class="inline-form">
+                <?= csrf_field() ?>
+                <button type="submit" name="download_backup" value="1" aria-label="<?= e(t('admin.settings.site.download_backup')) ?>">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>
+                    <?= e(t('admin.settings.site.download_backup')) ?>
+                </button>
+            </form>
         </nav>
 
         <form method="post" enctype="multipart/form-data" id="settings-form">
@@ -214,8 +318,24 @@ require __DIR__ . '/../includes/admin-head.php';
                 <input type="number" id="search_excerpt_length" name="search_excerpt_length" min="0" value="<?= e((string) ($config['search_excerpt_length'] ?? 2500)) ?>">
                 <p class="tip"><?= e(t('admin.settings.site.search_excerpt_length_tip')) ?></p>
 
-                <label for="language"><?= e(t('admin.settings.site.language')) ?> <span class="tip">(<a href="https://www.w3schools.com/tags/ref_language_codes.asp" target="_blank" rel="noopener noreferrer"><?= e(t('admin.settings.site.tip_language_link')) ?></a>, e.g. en, fr, pt-BR)</span></label>
-                <input type="text" id="language" name="language" value="<?= e((string) ($config['language'] ?? 'en')) ?>" placeholder="en">
+                <label class="inline-checkbox" for="search_include_pages">
+                    <input type="checkbox" id="search_include_pages" name="search_include_pages"<?= ($config['search_include_pages'] ?? true) ? ' checked' : '' ?>>
+                    <?= e(t('admin.settings.site.search_include_pages')) ?>
+                </label>
+
+                <?php
+                $availableLanguages = lang_available();
+                $currentLanguage = (string) ($config['language'] ?? 'en');
+                if (!isset($availableLanguages[$currentLanguage]) && $currentLanguage !== '') {
+                    $availableLanguages[$currentLanguage] = $currentLanguage;
+                }
+                ?>
+                <label for="language"><?= e(t('admin.settings.site.language')) ?></label>
+                <select id="language" name="language">
+                    <?php foreach ($availableLanguages as $langCode => $langName): ?>
+                        <option value="<?= e($langCode) ?>"<?= $langCode === $currentLanguage ? ' selected' : '' ?>><?= e($langName) ?> (<?= e($langCode) ?>)</option>
+                    <?php endforeach; ?>
+                </select>
 
                 <label for="timezone"><?= e(t('admin.settings.site.timezone')) ?> <span class="tip">(<a href="https://www.php.net/manual/en/timezones.php" target="_blank" rel="noopener noreferrer"><?= e(t('admin.settings.site.tip_timezone_link')) ?></a>)</span></label>
                 <input type="text" id="timezone" name="timezone" value="<?= e((string) ($config['timezone'] ?? date_default_timezone_get())) ?>" placeholder="UTC" required>
@@ -282,14 +402,20 @@ require __DIR__ . '/../includes/admin-head.php';
                 <label for="favicon"><?= e(t('admin.settings.site.favicon')) ?> <span class="tip">(<?= e(t('admin.settings.site.tip_favicon')) ?>)</span></label>
                 <input type="file" id="favicon" name="favicon" accept="image/*">
                 <?php if (!empty($config['assets']['favicon'])): ?>
-                    <p class="current-image"><?= e(t('admin.settings.site.current')) ?>: <a href="<?= e($config['assets']['favicon']) ?>" target="_blank" rel="noopener noreferrer"><?= e($config['assets']['favicon']) ?></a></p>
+                    <p class="current-image"><?= e(t('admin.settings.site.current')) ?>: <a href="<?= e($config['assets']['favicon']) ?>" target="_blank" rel="noopener noreferrer"><?= e($config['assets']['favicon']) ?></a> <a href="?delete_asset=favicon&csrf_token=<?= urlencode(csrf_token()) ?>" class="link-button delete" onclick="return confirm('<?= e(t('admin.images.delete_confirm')) ?>');"><svg class="icon" aria-hidden="true"><use href="#icon-circle-x"></use></svg> <?= e(t('admin.editor.delete')) ?></a></p>
+                <?php endif; ?>
+
+                <label for="apple_touch_icon"><?= e(t('admin.settings.site.apple_touch_icon')) ?> <span class="tip">(<?= e(t('admin.settings.site.tip_apple_touch_icon')) ?>)</span></label>
+                <input type="file" id="apple_touch_icon" name="apple_touch_icon" accept="image/png,.png">
+                <?php if (!empty($config['assets']['apple_touch_icon'])): ?>
+                    <p class="current-image"><?= e(t('admin.settings.site.current')) ?>: <a href="<?= e($config['assets']['apple_touch_icon']) ?>" target="_blank" rel="noopener noreferrer"><?= e($config['assets']['apple_touch_icon']) ?></a> <a href="?delete_asset=apple_touch_icon&csrf_token=<?= urlencode(csrf_token()) ?>" class="link-button delete" onclick="return confirm('<?= e(t('admin.images.delete_confirm')) ?>');"><svg class="icon" aria-hidden="true"><use href="#icon-circle-x"></use></svg> <?= e(t('admin.editor.delete')) ?></a></p>
                 <?php endif; ?>
 
                 <label for="og_image"><?= e(t('admin.settings.site.og_image')) ?> <span class="tip">(<?= e(t('admin.settings.site.tip_og_image')) ?>)</span></label>
                 <input type="file" id="og_image" name="og_image" accept="image/*">
                 <p class="tip"><?= e(t('admin.settings.site.tip_og_image_dynamic')) ?> <a href="https://docs.pureblog.org/open-graph-images/" target="_blank" rel="noopener noreferrer"><?= e(t('admin.settings.site.tip_og_image_doc_link')) ?></a>.</p>
                 <?php if (!empty($config['assets']['og_image'])): ?>
-                    <p class="current-image"><?= e(t('admin.settings.site.current')) ?>: <a href="<?= e($config['assets']['og_image']) ?>" target="_blank" rel="noopener noreferrer"><?= e($config['assets']['og_image']) ?></a></p>
+                    <p class="current-image"><?= e(t('admin.settings.site.current')) ?>: <a href="<?= e($config['assets']['og_image']) ?>" target="_blank" rel="noopener noreferrer"><?= e($config['assets']['og_image']) ?></a> <a href="?delete_asset=og_image&csrf_token=<?= urlencode(csrf_token()) ?>" class="link-button delete" onclick="return confirm('<?= e(t('admin.images.delete_confirm')) ?>');"><svg class="icon" aria-hidden="true"><use href="#icon-circle-x"></use></svg> <?= e(t('admin.editor.delete')) ?></a></p>
                 <?php endif; ?>
 
                 <label for="og_image_preferred"><?= e(t('admin.settings.site.og_image_format')) ?></label>
@@ -297,6 +423,12 @@ require __DIR__ . '/../includes/admin-head.php';
                     <option value="banner"<?= ($config['assets']['og_image_preferred'] ?? 'banner') === 'banner' ? ' selected' : '' ?>><?= e(t('admin.settings.site.og_banner')) ?></option>
                     <option value="square"<?= ($config['assets']['og_image_preferred'] ?? 'banner') === 'square' ? ' selected' : '' ?>><?= e(t('admin.settings.site.og_square')) ?></option>
                 </select>
+
+                <label for="sidebar_logo"><?= e(t('admin.settings.site.sidebar_logo')) ?> <span class="tip">(<?= e(t('admin.settings.site.tip_sidebar_logo')) ?>)</span></label>
+                <input type="file" id="sidebar_logo" name="sidebar_logo" accept="image/*">
+                <?php if (!empty($config['assets']['sidebar_logo'])): ?>
+                    <p class="current-image"><?= e(t('admin.settings.site.current')) ?>: <a href="<?= e($config['assets']['sidebar_logo']) ?>" target="_blank" rel="noopener noreferrer"><?= e($config['assets']['sidebar_logo']) ?></a> <a href="?delete_asset=sidebar_logo&csrf_token=<?= urlencode(csrf_token()) ?>" class="link-button delete" onclick="return confirm('<?= e(t('admin.images.delete_confirm')) ?>');"><svg class="icon" aria-hidden="true"><use href="#icon-circle-x"></use></svg> <?= e(t('admin.editor.delete')) ?></a></p>
+                <?php endif; ?>
 
                 <label for="custom_nav"><?= e(t('admin.settings.site.custom_nav')) ?> <span class="tip">(<?= e(t('admin.settings.site.tip_one_per_line')) ?>)</span></label>
                 <textarea id="custom_nav" name="custom_nav" rows="4" placeholder="GitHub | https://github.com/you&#10;Projects | /projects"><?= e($config['custom_nav'] ?? '') ?></textarea>
@@ -320,6 +452,12 @@ require __DIR__ . '/../includes/admin-head.php';
                 <div id="purecomments_url_container" style="<?= !empty($config['community']['purecomments_enabled']) ? '' : 'display: none;' ?> margin-top: -0.75rem; margin-bottom: 1.5rem;">
                     <label for="purecomments_url"><?= e(t('admin.settings.site.purecomments_url')) ?></label>
                     <input type="url" id="purecomments_url" name="purecomments_url" value="<?= e($config['community']['purecomments_url'] ?? '') ?>" placeholder="https://comments.example.com"<?= !empty($config['community']['purecomments_enabled']) ? ' required' : ' disabled' ?>>
+
+                    <label class="inline-checkbox" for="purecomments_autoload" style="margin-top: -0.5rem;" title="<?= e(t('admin.settings.site.purecomments_autoload_tooltip')) ?>">
+                        <input type="checkbox" id="purecomments_autoload" name="purecomments_autoload"<?= !empty($config['community']['purecomments_autoload']) ? ' checked' : '' ?><?= !empty($config['community']['purecomments_enabled']) ? '' : ' disabled' ?>>
+                        <?= e(t('admin.settings.site.purecomments_autoload')) ?>
+                        <abbr title="<?= e(t('admin.settings.site.purecomments_autoload_tooltip')) ?>">(?)</abbr>
+                    </label>
                 </div>
             </section>
 
@@ -389,15 +527,18 @@ require __DIR__ . '/../includes/admin-head.php';
     const pureCommentsEnabledCheckbox = document.getElementById('purecomments_enabled');
     const pureCommentsUrlContainer = document.getElementById('purecomments_url_container');
     const pureCommentsUrlInput = document.getElementById('purecomments_url');
+    const pureCommentsAutoloadCheckbox = document.getElementById('purecomments_autoload');
     pureCommentsEnabledCheckbox.addEventListener('change', function () {
         if (this.checked) {
             pureCommentsUrlContainer.style.display = '';
             pureCommentsUrlInput.disabled = false;
             pureCommentsUrlInput.required = true;
+            if (pureCommentsAutoloadCheckbox) pureCommentsAutoloadCheckbox.disabled = false;
         } else {
             pureCommentsUrlContainer.style.display = 'none';
             pureCommentsUrlInput.disabled = true;
             pureCommentsUrlInput.required = false;
+            if (pureCommentsAutoloadCheckbox) pureCommentsAutoloadCheckbox.disabled = true;
         }
     });
 </script>

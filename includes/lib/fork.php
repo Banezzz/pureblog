@@ -7,6 +7,14 @@ declare(strict_types=1);
 // Keep these together so they are easier to re-apply after later version upgrades.
 // ---------------------------------------------------------------------------
 
+function normalize_admin_path(string $raw): string
+{
+    $path = preg_replace('/[^a-z0-9_-]/', '', strtolower(trim(trim($raw), '/'))) ?? '';
+
+    // "admin" is the default location and "api" belongs to the REST API.
+    return in_array($path, ['admin', 'api'], true) ? '' : $path;
+}
+
 function custom_admin_path(): string
 {
     static $path = null;
@@ -15,12 +23,8 @@ function custom_admin_path(): string
     }
 
     $config = load_config();
-    $raw = trim((string) ($config['admin_path'] ?? ''));
-    $raw = trim($raw, '/');
-    $raw = preg_replace('/[^a-z0-9_-]/', '', strtolower($raw)) ?? '';
-    $path = ($raw !== '' && $raw !== 'admin') ? $raw : '';
 
-    return $path;
+    return $path = normalize_admin_path((string) ($config['admin_path'] ?? ''));
 }
 
 function is_custom_admin_routed(): bool
@@ -34,6 +38,15 @@ function admin_login_url(): string
     return $custom !== ''
         ? base_path() . '/' . $custom . '/'
         : base_path() . '/admin/index.php';
+}
+
+// Links from public pages use the custom path, because a session restored from the
+// remember-me cookie has not been through it yet and /admin/ would answer 404.
+function admin_url(string $file): string
+{
+    $custom = custom_admin_path();
+
+    return base_path() . '/' . ($custom !== '' ? $custom : 'admin') . '/' . $file;
 }
 
 /**
@@ -108,19 +121,36 @@ function route_custom_admin_request(string $requestPath): void
     exit;
 }
 
+// "v3.9.7-custom" and "3.9.7" are the same release; "3.9.7.1" is newer than both.
+function release_version_core(string $version): string
+{
+    $version = ltrim(strtolower(trim($version)), 'v');
+
+    return preg_replace('/-custom.*$/', '', $version) ?? $version;
+}
+
 function is_newer_release(string $latest, string $current): bool
 {
-    if (versions_match($current, $latest)) {
-        return false;
-    }
-
-    $latestCore = preg_replace('/[^0-9.].*/', '', ltrim(strtolower(trim($latest)), 'v')) ?? '';
-    $currentCore = preg_replace('/[^0-9.].*/', '', ltrim(strtolower(trim($current)), 'v')) ?? '';
-    if ($latestCore === '' || $currentCore === '') {
+    $latestCore = release_version_core($latest);
+    $currentCore = release_version_core($current);
+    if (!preg_match('/^\d/', $latestCore) || !preg_match('/^\d/', $currentCore)) {
         return !versions_match($current, $latest);
     }
 
     return version_compare($latestCore, $currentCore, '>');
+}
+
+// Non-ASCII file names (Chinese, for example) sanitise to nothing. A content hash keeps
+// them visible and stops different images from colliding on one fallback name.
+function image_base_name(string $sanitized, string $sourcePath): string
+{
+    if ($sanitized !== '') {
+        return $sanitized;
+    }
+
+    $hash = @hash_file('sha256', $sourcePath);
+
+    return 'image-' . substr($hash !== false ? $hash : bin2hex(random_bytes(4)), 0, 8);
 }
 
 function prepare_heading_ids(string $html): array
@@ -326,5 +356,5 @@ function render_jsonld_script(array $config, ?array $post, ?array $page, string 
 
     $data = array_filter($data, static fn($value) => $value !== '' && $value !== null);
 
-    return '<script type="application/ld+json">' . json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+    return '<script type="application/ld+json">' . json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
 }

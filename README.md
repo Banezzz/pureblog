@@ -2,7 +2,7 @@
 
 Pure Blog is a simple, flat-file blogging platform with a Markdown-first editor and a lightweight admin area. It stores posts and pages as Markdown files on disk—no database required.
 
-This repository is **v3.7.3** of Pure Blog, plus extra hardening and features for personal use.
+This repository is **v3.9.7** of [Pure Blog](https://github.com/kevquirk/pureblog), plus extra hardening and features for personal use.
 
 ## Features
 
@@ -10,10 +10,14 @@ This repository is **v3.7.3** of Pure Blog, plus extra hardening and features fo
 - Admin dashboard, content manager, image library, and draft previews
 - Tags, search, pagination, RSS, sitemap, and scheduled posts
 - Reading time, feature images, dynamic Open Graph cards, and custom navigation
-- Theme settings, custom CSS, hooks, and optional comments integration
+- Themes with a theme creator, custom CSS, hooks, and optional comments integration
+- Image thumbnails, galleries, and site backup download
+- Two-factor authentication (TOTP) with backup codes
+- JSON REST API at `/api`, disabled until you generate a token in Settings → User
+- Optional automatic updates (off by default) with backup pruning
 - Configurable admin URL path. Direct `/admin/` access returns 404 until you enter through the custom path
 - Built-in updater pointed at [Banezzz/pureblog](https://github.com/Banezzz/pureblog) releases, with version compare that will not offer a downgrade
-- Simplified Chinese (`zh_CN`) language pack
+- Complete Simplified Chinese (`zh_CN`) language pack
 - Automatic table of contents on long posts
 - Related posts by shared tags
 - Year archives at `/archive` and `/archive/YYYY`
@@ -26,8 +30,8 @@ This repository is **v3.7.3** of Pure Blog, plus extra hardening and features fo
 - PHP 8.1 or newer
 - A standard web server (Apache or Nginx)
 - Required PHP extensions: `mbstring`, `xml`
-- Recommended PHP extensions: `curl`, `zip`
-- Write access to `/config`, `/content`, and `/data`
+- Recommended PHP extensions: `curl`, `zip`, `gd` or `imagick` (thumbnails)
+- Write access to `/config`, `/content`, `/data`, `/cache`, and `/backup`
 
 ## Getting started
 
@@ -45,6 +49,20 @@ Posts live in `content/posts` and pages live in `content/pages`. Uploaded images
 - Pure Blog is intentionally minimal and designed for personal sites.
 - HTML in Markdown is supported.
 - Table of contents, related posts, and JSON-LD can be toggled in Settings → Site.
+
+## Upgrading from v3.7.x
+
+The in-app updater handles this upgrade. It keeps your existing `.htaccess` files, so if you use the REST API behind PHP-FPM or CGI, add this line to the root `.htaccess`, below `RewriteEngine On`:
+
+```apache
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+```
+
+Saving a post or page now normalises its slug. A slug containing other punctuation (for example `.`) changes the next time you save it, and so does its URL.
+
+## Releasing
+
+Sites update from this repository's GitHub releases. Tag releases as `v<upstream version>-custom`; the suffix is ignored when versions are compared.
 
 ## Upgrading from v2.x to v3.x
 

@@ -93,6 +93,13 @@ return [
             'error_invalid'  => 'Väärä käyttäjätunnus tai salasana.',
             'error_lockout'  => 'Liian monta epäonnistunutta yritystä. Yritä uudelleen {minutes} minuutin kuluttua.',
             'error_lockout_5'=> 'Liian monta epäonnistunutta yritystä. Yritä uudelleen 5 minuutin kuluttua.',
+            'mfa_page_title' => 'Kaksivaiheinen todennus - Pure Blog',
+            'mfa_heading'    => 'Kaksivaiheinen todennus',
+            'mfa_prompt'     => 'Syötä 6-numeroinen vahvistuskoodi todennussovelluksestasi tai syötä varakoodi.',
+            'mfa_code_label' => 'Vahvistus- tai varakoodi',
+            'mfa_submit'     => 'Vahvista',
+            'mfa_cancel'     => 'Takaisin kirjautumiseen',
+            'mfa_error_invalid' => 'Virheellinen vahvistus- tai varakoodi.',
         ],
 
         'dashboard' => [
@@ -132,6 +139,8 @@ return [
             'tabs_label'            => 'Sisältövälilehdet',
             'tab_posts'             => 'Julkaisut',
             'tab_pages'             => 'Sivut',
+            'view_post'             => 'Näytä artikkeli',
+            'view_page'             => 'Näytä sivu',
             'new_post'              => 'Uusi julkaisu',
             'choose_layout'         => 'Valitse ulkoasu',
             'default_post'          => 'Oletusjulkaisu',
@@ -164,6 +173,14 @@ return [
             'pagination_older'      => 'Vanhemmat julkaisut ➡',
             'new_page'              => 'Uusi sivu',
             'no_pages'              => 'Ei toistaiseksi sivuja.',
+            'badge_home'                 => 'Etusivu',
+            'badge_blog'                 => 'Blogisivu',
+            'badge_search'               => 'Hakusivu',
+            'badge_special_page_label'   => 'Erikoissivu',
+            'badge_docs_link'            => 'dokumentaatiosta',
+            'badge_home_popover'         => 'Tämä on erikoissivu, joka on määritetty sivuston etusivuksi. Lue lisää {docs_link}.',
+            'badge_blog_popover'         => 'Tämä on erikoissivu, joka on määritetty näyttämään blogin syöte. Lue lisää {docs_link}.',
+            'badge_search_popover'       => 'Tämä on erikoissivu, joka on määritetty hoitamaan sivuston hakuja. Lue lisää {docs_link}.',
         ],
 
         'editor' => [
@@ -233,6 +250,16 @@ return [
             'feature_image'              => 'Pääkuva',
             'js_feature_image_confirm'   => 'Haluatko korvata nykyisen pääkuvan tällä kuvalla: “{filename}”?',
             'js_feature_image_failed'    => 'Pääkuvan päivittäminen ei onnistunut.',
+            'insert_gallery'             => 'Lisää galleria',
+            'insert_gallery_title'       => 'Lisää liitetyt kuvat galleriana editoriin',
+            'js_gallery_inserted'        => 'Galleria lisätty',
+            'gallery_picker_title'       => 'Valitse kuvat galleriaan',
+            'gallery_picker_select_all'  => 'Valitse kaikki',
+            'gallery_picker_deselect_all'=> 'Poista kaikki valinnat',
+            'gallery_picker_insert'      => 'Lisää galleria ({count})',
+            'gallery_picker_cancel'      => 'Peruuta',
+            'gallery_picker_count'       => '{selected} / {total} valittu',
+            'gallery_picker_no_selected' => 'Valitse vähintään yksi kuva.',
         ],
 
         'images' => [
@@ -247,7 +274,10 @@ return [
             'delete_used_warning'=> 'Tämä kuva on käytössä alla näkyvillä sivuilla. Se kannattaa poistaa rikkinäisten linkkien välttämiseksi.',
             'delete_anyway'      => 'Poista siitä huolimatta',
             'cancel'             => 'Peru',
-            'slug_label'         => 'Kansio:',
+            'used_in_label'      => 'Käytössä:',
+            'used_in_count'      => '{count} kohdetta',
+            'type_post'          => 'Artikkeli',
+            'type_page'          => 'Sivu',
             'error_delete'       => 'Kuvaa ei voitu poistaa.',
             'pagination_prev'    => '⬅ Edellinen',
             'pagination_next'    => 'Seuraava ➡',
@@ -259,7 +289,7 @@ return [
         'post_editor' => [
             'page_title'          => 'Julkaisueditori',
             'settings_title'      => 'Julkaisun asetukset',
-            'tags_label'          => 'Tagit (erottele pilkulla)',
+            'tags_label'          => 'Tagit',
             'save'                => 'Tallenna julkaisu',
             'preview'             => 'Esikatsele julkaisua',
             'delete'              => 'Poista julkaisu',
@@ -326,7 +356,7 @@ return [
 
             'nav' => [
                 'site'    => 'Sivusto',
-                'theme'   => 'Teema',
+                'theme'   => 'Design', // ENGLISH PLACEHOLDER
                 'css'     => 'CSS',
                 'user'    => 'Käyttäjä',
                 'updates' => 'Päivitykset',
@@ -344,6 +374,7 @@ return [
                 'posts_per_page'            => 'Julkaisua per sivu',
                 'search_excerpt_length'     => 'Hakulausekkeen pituus',
                 'search_excerpt_length_tip' => 'Julkaisujen hakua varten indeksoitujen merkkien määrä. Suuremmat arvot parantavat haun tarkkuutta mutta kasvattavat muistinkulutusta. Aseta 0:aan indeksoidaksesi julkaisun kokonaisuudessaan.',
+                'search_include_pages'      => 'Sisällytä sivut hakutuloksiin',
                 'language'           => 'Kieli',
                 'timezone'           => 'Aikavyöhyke',
                 'date_format'        => 'Päivänmäärän formaatti',
@@ -355,10 +386,12 @@ return [
                 'blog_page'          => 'Blogisivu',
                 'base_url'           => 'Kanta-URL',
                 'favicon'            => 'Favicon',
+                'apple_touch_icon'   => 'Apple touch icon', // ENGLISH PLACEHOLDER
                 'og_image'           => 'Open Graph -kuva',
                 'og_image_format'    => 'Open Graph -kuvan formaatti',
                 'og_banner'          => 'Banneri (oletus)',
                 'og_square'          => 'Nelikulmio',
+                'sidebar_logo'       => 'Sidebar logo', // ENGLISH PLACEHOLDER
                 'custom_nav'         => 'Kustomoidut navigaatiosisällöt',
                 'custom_nav_only'    => 'Korvaa koko navigaatio kustomoiduilla kohteilla',
                 'custom_routes'      => 'Kustomoidut reitit',
@@ -396,12 +429,15 @@ return [
                 'create_search_page'      => 'Luo oletushakusivu',
                 'dismiss_search_notice'   => 'Sulje ilmoitus',
                 'error_og_format'        => 'Open Graph -kuvan formaatin tulee olla banneri tai neliö.',
+                'error_apple_touch_icon_type' => 'Apple touch icon must be a PNG image.', // ENGLISH PLACEHOLDER
                 'current'                => 'Tämän hetkinen',
                 'tip_language_link'      => 'kielikoodi',
                 'tip_timezone_link'      => 'PHP-aikavyöhykelista.',
                 'tip_date_format_link'   => 'PHP-aikamuodon dokumentaatio.',
                 'tip_favicon'            => '512px nelikulmio toimii parhaiten',
-                'tip_og_image'           => 'Banneri: 1360x712 tai neliö: 1200x1200',
+                'tip_apple_touch_icon'   => 'Must be square and PNG format, recommended 360x360px', // ENGLISH PLACEHOLDER
+                'tip_sidebar_logo'       => '124x34px works best', // ENGLISH PLACEHOLDER
+                'tip_og_image'           => 'Suositus: banneri 1360x712px tai neliö 1200x1200px',
                 'tip_og_image_dynamic'   => 'Jätä tyhjäksi käyttääksesi dynaamisesti luotuja Open Graph -bannereita.',
                 'tip_og_image_doc_link'  => 'Lue ohjeet',
                 'tip_one_per_line'       => 'yksi per rivi',
@@ -432,19 +468,78 @@ return [
                 'admin_path_placeholder' => 'Leave empty to use /admin/',
                 'admin_path_current'   => 'Current admin URL:',
                 'admin_path_blocked'   => 'Direct access to /admin/ is blocked until you enter through this path.',
+                'mfa_section_title'             => 'Kaksivaiheinen todennus',
+                'mfa_status_enabled'            => 'Käytössä',
+                'mfa_enabled_desc'              => 'Kaksivaiheinen todennus on käytössä tililläsi.',
+                'mfa_disabled_desc'             => 'Lisää tilillesi lisäturvaa vaatimalla 6-numeroinen koodi todennussovelluksesta kirjautumisen yhteydessä.',
+                'mfa_setup_btn'                 => 'Ota kaksivaiheinen todennus käyttöön',
+                'mfa_setup_instructions'        => 'Skannaa QR-koodi todennussovelluksellasi (kuten 1Password, Google Authenticator, Bitwarden tai Aegis) ja syötä 6-numeroinen vahvistuskoodi alle.',
+                'mfa_manual_entry_intro'        => 'Tai syötä tämä salainen avain manuaalisesti sovellukseesi:',
+                'mfa_enter_code_label'          => 'Vahvistuskoodi',
+                'mfa_activate_btn'              => 'Vahvista ja ota käyttöön',
+                'mfa_cancel_btn'                => 'Peruuta käyttöönotto',
+                'mfa_notice_enabled'            => 'Kaksivaiheinen todennus on otettu onnistuneesti käyttöön.',
+                'mfa_notice_disabled'           => 'Kaksivaiheinen todennus on poistettu käytöstä.',
+                'mfa_notice_codes_regenerated'  => 'Uudet varakoodit on luotu.',
+                'mfa_error_verify_code'         => 'Virheellinen vahvistuskoodi. Tarkista todennussovelluksesi ja yritä uudelleen.',
+                'mfa_error_password'            => 'Väärä salasana.',
+                'mfa_backup_codes_heading'      => 'Tärkeää: Tallenna varakoodisi',
+                'mfa_backup_codes_warning'      => 'Säilytä nämä koodit turvallisessa paikassa. Jos menetät pääsyn todennussovellukseesi, kutakin koodia voidaan käyttää kerran kirjautumiseen.',
+                'mfa_regenerate_codes_title'    => 'Luo uudet varakoodit',
+                'mfa_regenerate_codes_btn'      => 'Luo uudet koodit',
+                'mfa_disable_title'             => 'Poista kaksivaiheinen todennus käytöstä',
+                'mfa_disable_btn'               => 'Poista 2FA käytöstä',
+                'mfa_confirm_password_label'    => 'Vahvista nykyinen salasanasi',
+                'mfa_copy'                      => 'Kopioi',
+                'mfa_copy_codes'                => 'Kopioi kaikki koodit',
+                'mfa_copied'                    => 'Kopioitu!',
             ],
 
             'theme' => [
                 'page_title'          => 'Teeman asetukset - Pure Blog',
                 'heading'             => 'Teeman & ulkoasun asetukset',
                 'notice_updated'      => 'Asetukset päivitettiin.',
-                'notice_reset'        => 'Teeman värit palautettiin oletusarvoihin.',
+                'notice_theme_applied'=> 'Theme applied.', // ENGLISH PLACEHOLDER
+                'notice_theme_created'=> 'Theme created and saved to your collection.', // ENGLISH PLACEHOLDER
+                'notice_theme_imported'=> 'Theme imported successfully.', // ENGLISH PLACEHOLDER
+                'notice_theme_deleted'=> 'Theme deleted.', // ENGLISH PLACEHOLDER
+                'notice_preview_exited'=> 'Theme preview exited.', // ENGLISH PLACEHOLDER
                 'error_save'          => 'Asetuksia ei voitu tallentaa.',
                 'error_font'          => 'Fonttityypin täytyy olla sans, serif tai mono.',
                 'error_admin_font'    => 'Ylläpitäjän fonttityypin täytyy olla sans, serif tai mono.',
                 'error_admin_color'   => 'Ylläpitäjän väritilan täytyy olla vaalea, tumma tai automaattinen.',
                 'error_color_mode'    => 'Väritilan täytyy olla vaalea, tumma tai automaattinen.',
                 'error_post_layout'   => 'Julkaisulistan ulkoasun täytyy olla lainaus, täysi tai arkisto.',
+                'error_theme_name'    => 'Please enter a valid theme name.', // ENGLISH PLACEHOLDER
+                'error_theme_folder'  => 'Unable to create themes directory.', // ENGLISH PLACEHOLDER
+                'error_theme_save'    => 'Unable to save theme file.', // ENGLISH PLACEHOLDER
+                'error_theme_upload'  => 'Failed to upload theme file.', // ENGLISH PLACEHOLDER
+                'error_theme_invalid' => 'Invalid JSON theme file format.', // ENGLISH PLACEHOLDER
+                'error_theme_not_found'=> 'Theme not found.', // ENGLISH PLACEHOLDER
+                'error_theme_delete'  => 'Unable to delete theme.', // ENGLISH PLACEHOLDER
+                'error_theme_empty'   => 'Please provide colour values for light mode, dark mode, or both.', // ENGLISH PLACEHOLDER
+                'error_theme_light_incomplete' => 'Please fill in all colour fields for light mode, or leave them all blank.', // ENGLISH PLACEHOLDER
+                'error_theme_dark_incomplete'  => 'Please fill in all colour fields for dark mode, or leave them all blank.', // ENGLISH PLACEHOLDER
+                'section_themes'      => 'Themes', // ENGLISH PLACEHOLDER
+                'themes_intro'        => 'Choose a theme from your collection, create your own, or {link} to learn more.', // ENGLISH PLACEHOLDER
+                'docs_link'           => 'read the documentation', // ENGLISH PLACEHOLDER
+                'active'              => 'Active', // ENGLISH PLACEHOLDER
+                'custom'              => 'Custom', // ENGLISH PLACEHOLDER
+                'apply'               => 'Apply', // ENGLISH PLACEHOLDER
+                'preview'             => 'Preview', // ENGLISH PLACEHOLDER
+                'previewing'          => 'Previewing Theme', // ENGLISH PLACEHOLDER
+                'preview_admin_only'  => 'Visible only to you', // ENGLISH PLACEHOLDER
+                'exit_preview'        => 'Exit Preview', // ENGLISH PLACEHOLDER
+                'delete_confirm'      => 'Are you sure you want to delete this custom theme?', // ENGLISH PLACEHOLDER
+                'section_creator'     => 'Theme Creator', // ENGLISH PLACEHOLDER
+                'creator_title'       => 'Theme Creator', // ENGLISH PLACEHOLDER
+                'creator_tip'         => 'Create a custom theme by providing a name and hex colour codes.', // ENGLISH PLACEHOLDER
+                'theme_name'          => 'Theme name', // ENGLISH PLACEHOLDER
+                'save_theme'          => 'Save theme', // ENGLISH PLACEHOLDER
+                'section_import'      => 'Import Theme', // ENGLISH PLACEHOLDER
+                'import_file_label'   => 'Import theme file', // ENGLISH PLACEHOLDER
+                'import_file_tip'     => '.json theme files', // ENGLISH PLACEHOLDER
+                'import_button'       => 'Import theme', // ENGLISH PLACEHOLDER
                 'section_fonts'       => 'Fonttiasetukset',
                 'site_font'           => 'Sivuston fontti',
                 'admin_font'          => 'Ylläpitäjän fontti',
@@ -454,9 +549,6 @@ return [
                 'color_light'         => 'Vaalea',
                 'color_dark'          => 'Tumma',
                 'color_auto'          => 'Automaattinen',
-                'section_colors'      => 'Sivuston muokatut värit',
-                'gallery_promo'       => 'Selaa {link} ja inspiroidu.',
-                'gallery_link'        => 'PureBlogin teemagalleriaa',
                 'light_mode'          => 'Vaalea tila',
                 'dark_mode'           => 'Tumma tila',
                 'color_background'    => 'Taustan väri',
@@ -464,10 +556,6 @@ return [
                 'color_accent'        => 'Korostusväri',
                 'color_border'        => 'Reunusten väri',
                 'color_accent_bg'     => 'Taustan korostus',
-                'reset_light'         => 'Nollaa vaalean tilan värit',
-                'reset_light_confirm' => 'Haluatko palauttaa vaalean tilan värit oletusarvoihin?',
-                'reset_dark'          => 'Nollaa tumman tilan värit',
-                'reset_dark_confirm'  => 'Haluatko palauttaa tumman tilan värit oletusarvoihin?',
                 'section_post_layout' => 'Julkaisulistan ulkoasu',
                 'layout_excerpt'      => 'Julkaisun lainaus',
                 'layout_full'         => 'Koko julkaisu',

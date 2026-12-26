@@ -99,10 +99,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['admin_action_id'])) 
             $autosaveDir = PUREBLOG_BASE_PATH . '/content/autosaves';
             @unlink($autosaveDir . '/page-' . $originalSlug . '.json');
             @unlink($autosaveDir . '/page-' . $redirectSlug . '.json');
+            if (!empty($_POST['ajax_save'])) {
+                header('Content-Type: application/json');
+                echo json_encode(['saved' => true, 'slug' => $redirectSlug]);
+                exit;
+            }
             header('Location: ' . base_path() . '/admin/edit-page.php?slug=' . urlencode($redirectSlug) . '&saved=1');
             exit;
         }
         $errors[] = $saveError !== '' ? $saveError : t('admin.editor.error_save_page');
+    }
+
+    if (!empty($_POST['ajax_save'])) {
+        header('Content-Type: application/json', true, 422);
+        echo json_encode(['saved' => false, 'errors' => $errors]);
+        exit;
     }
 }
 
@@ -117,9 +128,10 @@ if ($page['slug'] !== '') {
                 $altText = pathinfo($basename, PATHINFO_FILENAME) ?: 'image';
                 $url = base_path() . '/content/images/' . $page['slug'] . '/' . $basename;
                 $images[] = [
-                    'filename' => $basename,
-                    'markdown' => '![' . $altText . '](' . $url . ')',
-                    'url' => $url,
+                    'filename'  => $basename,
+                    'markdown'  => '![' . $altText . '](' . $url . ')',
+                    'url'       => $url,
+                    'thumb_url' => get_image_thumb_url($page['slug'], $basename),
                 ];
             }
         }
@@ -229,7 +241,7 @@ require __DIR__ . '/../includes/admin-head.php';
                         <input type="hidden" name="editor_type" value="page">
                         <?= csrf_field() ?>
                         <label class="hidden" for="image"><?= e(t('admin.editor.upload_label')) ?></label>
-                        <input type="file" id="image" name="image" accept="image/*,.avif">
+                        <input type="file" id="image" name="image[]" accept="image/*,.avif" multiple>
                         <button type="submit" disabled>
                             <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
                             <?= e(t('admin.editor.upload')) ?>
@@ -238,7 +250,13 @@ require __DIR__ . '/../includes/admin-head.php';
                         <?php if (!$images): ?>
                             <p><?= e(t('admin.editor.no_images')) ?></p>
                         <?php else: ?>
-                            <p><?= e(t('admin.editor.attached_images')) ?></p>
+                            <div class="attached-images-header">
+                                <p><?= e(t('admin.editor.attached_images')) ?></p>
+                                <button type="button" class="link-button insert-gallery-btn" title="<?= e(t('admin.editor.insert_gallery_title')) ?>">
+                                    <svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg>
+                                    <?= e(t('admin.editor.insert_gallery')) ?>
+                                </button>
+                            </div>
                             <ul class="image-list">
                             <?php foreach ($images as $image):
                                 $imageRawPath = '/content/images/' . $page['slug'] . '/' . $image['filename'];
@@ -246,7 +264,7 @@ require __DIR__ . '/../includes/admin-head.php';
                             ?>
                                 <li<?= $isFeature ? ' class="is-feature"' : '' ?>>
                                     <div class="image-list-top">
-                                        <img src="<?= e($image['url']) ?>" width="30" height="30" class="image-list-preview" alt="<?= e($image['filename']) ?>" loading="lazy"/>
+                                        <img src="<?= e($image['thumb_url']) ?>" width="30" height="30" class="image-list-preview" alt="<?= e($image['filename']) ?>"/>
                                         <code><?= e($image['filename']) ?></code>
                                     </div>
                                     <div class="image-list-actions">
@@ -299,6 +317,15 @@ require __DIR__ . '/../includes/admin-head.php';
                 'upload_failed'         => t('admin.editor.js_upload_failed'),
                 'feature_image_confirm' => t('admin.editor.js_feature_image_confirm'),
                 'feature_image_failed'  => t('admin.editor.js_feature_image_failed'),
+                'insert_gallery'        => t('admin.editor.insert_gallery'),
+                'gallery_inserted'      => t('admin.editor.js_gallery_inserted'),
+                'gallery_picker_title'     => t('admin.editor.gallery_picker_title'),
+                'gallery_picker_select_all' => t('admin.editor.gallery_picker_select_all'),
+                'gallery_picker_deselect_all' => t('admin.editor.gallery_picker_deselect_all'),
+                'gallery_picker_insert'    => t('admin.editor.gallery_picker_insert'),
+                'gallery_picker_cancel'    => t('admin.editor.gallery_picker_cancel'),
+                'gallery_picker_count'     => t('admin.editor.gallery_picker_count'),
+                'gallery_picker_no_selected' => t('admin.editor.gallery_picker_no_selected'),
             ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
         };
     </script>
